@@ -6,18 +6,17 @@
 <title>Sổ học Computation and Cognition</title>
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["notifications", "menu-bar"]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: a careful lab notebook – calm, precise, encouraging; Vietnamese throughout.
-   IDEA: a scientific plate from a neuroscience paper: today's lesson is the figure, your study days are a spike raster.
-   PICTURE: the raster of the last 10 weeks beside today's lesson card; labs draw real voltage traces.
-   COLOUR and TYPE: white paper, ink #10131a, carmine #c1121f for spikes/actions, prussian #0b4f8a for links/data; Literata + Inter.
-   LAYOUT: sticky tab row; Today = lesson figure left, raster + due reviews right; other tabs one calm column up to 1240px. */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8e6e1);--mute:light-dark(#5b606b,#9aa0aa);--line:light-dark(#e3e1dc,#262b33);--paper:light-dark(#f7f6f2,#161a21);--red:light-dark(#c1121f,#ff5a5f);--blue:light-dark(#0b4f8a,#6fb0ee);--ok:light-dark(#1d6b3a,#6fd39a)}
+/* IDEA: học như một tín hiệu thần kinh đi dọc sợi trục. Mỗi buổi học là một xung; 7 học kỳ là 7 đoạn myelin dẫn tới Hè 2028.
+   COLOUR: indigo đêm #1d1b3f, giấy lilac #f4f3fb, tím điện #4b2fe0 cho hành động, hổ phách #f5a524 cho xung/XP, xanh ngọc #0f8a6a cho hoàn thành.
+   TYPE: Bricolage Grotesque (tiêu đề, số) + Be Vietnam Pro (chữ thường, thiết kế cho tiếng Việt).
+   MEMORABLE: sợi trục hành trình ở đầu trang Hôm nay, xung sáng chạy tới vị trí hiện tại một lần khi mở trang. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f3fb,#12112a);--ink:light-dark(#1d1b3f,#ecebf8);--mute:light-dark(#5f5c80,#a7a5c8);--line:light-dark(#dddbee,#2e2c55);--paper:light-dark(#ffffff,#1b1a3a);--red:light-dark(#4b2fe0,#a597ff);--blue:light-dark(#3a3ad0,#a9b4ff);--ok:light-dark(#0f8a6a,#4fd6ae);--amber:light-dark(#d98a00,#ffc24d);--spark:#f5a524;--night:#1d1b3f;--warn:light-dark(#c8243f,#ff6b81)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Literata,Georgia,serif;line-height:1.1;text-wrap:balance;margin:0 0 .4em}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Be Vietnam Pro',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-weight:700;letter-spacing:-.01em;line-height:1.1;text-wrap:balance;margin:0 0 .4em}
 h1{font-size:clamp(30px,4vw,44px)}h2{font-size:clamp(24px,3vw,32px)}h3{font-size:19px}
 a{color:var(--blue)}
 .band{padding:clamp(20px,3.5vw,48px) max(5vw,16px);max-width:1340px;margin:0 auto}
@@ -30,7 +29,7 @@ nav.tabs a[aria-current=page]{color:var(--ink);border-color:var(--red)}
 .view{display:none}.view.on{display:block}
 .grid2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;align-items:start}
 @media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
-.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:22px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:22px}
 .lesson .meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;font-size:14px;color:var(--mute)}
 .pill{display:inline-block;padding:2px 10px;border-radius:99px;border:1px solid var(--line);font-size:13px;background:var(--bg);white-space:nowrap}
 .pill.red{border-color:var(--red);color:var(--red)}
@@ -40,7 +39,7 @@ ol.steps li{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-to
 ol.steps input{width:20px;height:20px;margin-top:2px;accent-color:var(--red);flex:none}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 button,.btn{font:inherit;font-size:15px;min-height:44px;padding:9px 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
-button.primary{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+button.primary,.btn.primary{background:var(--red);border-color:var(--red);color:light-dark(#fff,#12112a);font-weight:600}
 button.blue{background:var(--blue);border-color:var(--blue);color:#fff}
 button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 button:disabled{opacity:.5;cursor:default}
@@ -50,7 +49,7 @@ label{font-size:14px;color:var(--mute)}
 .muted{color:var(--mute);font-size:14px}
 .raster{width:100%;height:auto;display:block}
 .stat{display:flex;gap:22px;flex-wrap:wrap;margin:12px 0}
-.stat b{display:block;font-family:Literata,serif;font-size:30px;line-height:1}
+.stat b{display:block;font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:30px;line-height:1}
 .stat span{font-size:13px;color:var(--mute)}
 .bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--red)}
 details.phase{border-top:1px solid var(--line);padding:12px 0}
@@ -82,7 +81,7 @@ pre.out{background:var(--paper);border:1px solid var(--line);border-radius:8px;p
 .ctl{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin:14px 0}
 .ctl label{display:grid;gap:4px}
 input[type=range]{min-height:auto;padding:0;accent-color:var(--red)}
-.banner{background:var(--red);color:#fff;padding:12px max(5vw,16px);font-weight:500;display:none}
+.banner{background:var(--warn);color:#fff;padding:12px max(5vw,16px);font-weight:500;display:none}
 .banner.on{display:block}.banner a{color:#fff}
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);max-width:min(680px,94vw);padding:22px}
 dialog::backdrop{background:rgb(0 0 0/.45)}
@@ -92,34 +91,196 @@ dialog::backdrop{background:rgb(0 0 0/.45)}
 footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+
+/* ---------- header HUD ---------- */
+.brand{align-items:center}
+.logo{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:22px;color:var(--ink);text-decoration:none;letter-spacing:-.02em}
+.logo b{color:var(--red)}
+.hud{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;background:var(--paper);border:1px solid var(--line);font-size:14px;font-weight:600;min-height:36px}
+.chip svg{flex:none}
+.chip .mini{width:70px;height:6px;border-radius:9px;background:var(--line);overflow:hidden}.chip .mini i{display:block;height:100%;background:var(--spark)}
+#sync{font-size:12px;color:var(--mute);margin:0}
+/* ---------- hero: the axon ---------- */
+.hero{background:var(--night);color:#ecebf8}
+.hero .band{padding-top:clamp(22px,3vw,40px);padding-bottom:clamp(18px,2.5vw,30px)}
+.hero .hi{margin:0 0 4px;color:#b9b6e6;font-size:15px}
+.hero h1{font-size:clamp(28px,4.4vw,52px);font-weight:800;letter-spacing:-.025em;max-width:22ch;margin-bottom:.3em}
+.hero h1 em{font-style:normal;color:var(--spark)}
+.axon{width:100%;height:auto;display:block;margin-top:8px;overflow:visible}
+.axon text{font:600 12px 'Be Vietnam Pro',sans-serif;fill:#b9b6e6}
+.axon .now text{fill:#fff}
+.axcap{display:flex;flex-wrap:wrap;gap:6px 22px;color:#b9b6e6;font-size:14px;margin:6px 0 0}
+.axcap b{color:#fff;font-family:'Bricolage Grotesque',sans-serif;font-size:18px}
+@keyframes travel{from{offset-distance:0%}to{offset-distance:var(--to)}}
+@keyframes ping{0%{r:7;opacity:.9}100%{r:22;opacity:0}}
+.pulse{animation:ping 1.8s ease-out infinite}
+/* ---------- quest card ---------- */
+.today-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:26px;align-items:start}
+@media(max-width:900px){.today-grid{grid-template-columns:minmax(0,1fr)}}
+.quest{border-radius:22px;padding:clamp(20px,3vw,32px);border:2px solid var(--ink);box-shadow:6px 6px 0 var(--ink)}
+.quest .kind{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.tag{display:inline-flex;align-items:center;gap:6px;padding:3px 11px;border-radius:99px;font-size:13px;font-weight:600;background:color-mix(in srgb,var(--red) 12%,transparent);color:var(--red)}
+.tag.xp{background:color-mix(in srgb,var(--spark) 22%,transparent);color:var(--amber)}
+.tag.plain{background:var(--bg);color:var(--mute)}
+.quest h2{font-size:clamp(26px,3.6vw,40px);font-weight:800;letter-spacing:-.02em;margin-bottom:.35em}
+.quest .from{color:var(--mute);font-size:14px;margin:0 0 14px}
+.first{display:flex;gap:14px;align-items:flex-start;background:var(--bg);border-radius:14px;padding:14px 16px;margin:6px 0 18px}
+.first .n{flex:none;width:34px;height:34px;border-radius:50%;background:var(--spark);color:#1d1b3f;display:grid;place-items:center;font-weight:800;font-family:'Bricolage Grotesque',sans-serif}
+.first p{margin:0}.first small{color:var(--mute)}
+.go{font-size:18px!important;min-height:56px!important;padding:12px 26px!important;border-radius:14px!important}
+.quest .links{margin-top:14px}
+.quest details{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}
+.quest summary{cursor:pointer;color:var(--mute);min-height:40px;display:flex;align-items:center}
+.done-state{display:flex;gap:12px;align-items:center;color:var(--ok);font-weight:600}
+/* ---------- side: daily quests, week, badges ---------- */
+.side{display:grid;gap:18px}
+.ql{list-style:none;padding:0;margin:8px 0 0}
+.ql li{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.ql li:first-child{border-top:0}
+.ql .box{flex:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center}
+.ql li.ok .box{background:var(--ok);border-color:var(--ok)}
+.ql li.ok .txt{color:var(--mute);text-decoration:line-through}
+.ql .txt{flex:1}.ql .txt a{color:inherit}
+.ql .pts{font-size:13px;font-weight:700;color:var(--amber);white-space:nowrap}
+.ring{display:flex;gap:14px;align-items:center}
+.ring h3{margin:0}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px;text-align:center}
+.week div{display:grid;gap:4px;justify-items:center;font-size:12px;color:var(--mute)}
+.week i{width:100%;max-width:38px;aspect-ratio:1;border-radius:10px;background:var(--bg);border:1px dashed var(--line);display:grid;place-items:center}
+.week .on i{background:var(--spark);border:0}
+.week .today i{outline:2px solid var(--red);outline-offset:2px}
+.big{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:44px;line-height:1}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:10px;margin-top:10px}
+.badge{display:grid;justify-items:center;gap:4px;text-align:center;font-size:11.5px;line-height:1.25;color:var(--mute)}
+.badge svg{width:52px;height:52px}
+.badge.got{color:var(--ink);font-weight:600}
+.badge:not(.got) svg{opacity:.35;filter:grayscale(1)}
+
+/* ---------- hero v2: mascot + live experiment ---------- */
+.hero-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.25fr);gap:clamp(20px,4vw,56px);align-items:start}
+@media(max-width:900px){.hero-grid{grid-template-columns:minmax(0,1fr)}}
+.say{display:flex;gap:12px;align-items:flex-end;margin-bottom:18px}
+.mascot{flex:none}
+.bubble{position:relative;background:#fff;color:#1d1b3f;border-radius:16px 16px 16px 4px;padding:10px 14px;margin:0 0 18px;font-weight:500;max-width:34ch}
+.hsub{color:#c9c6ee;font-size:17px;max-width:40ch}
+.stage{background:var(--paper);color:var(--ink);border-radius:22px;padding:clamp(16px,2.4vw,26px);box-shadow:0 0 0 2px #f5a524,8px 8px 0 #f5a524;min-height:300px}
+.player{display:grid;gap:12px}
+.phead{display:flex;gap:12px;align-items:center}
+.pbar{flex:1;height:10px;border-radius:9px;background:var(--line);overflow:hidden}.pbar i{display:block;height:100%;background:var(--ok);transition:width .4s}
+.pclose{min-height:36px;padding:4px 10px;border:0;background:transparent;color:var(--mute)}
+.pch{margin:0;color:var(--mute);font-size:13px;font-weight:600}
+.ptxt{margin:0;font-size:clamp(17px,1.9vw,20px);line-height:1.45;font-weight:500}
+.pw{display:grid;gap:10px}
+svg.sim{width:100%;height:auto;display:block;background:var(--bg);border-radius:14px}
+svg.sim .lb{font:500 12px 'Be Vietnam Pro',sans-serif;fill:var(--mute)}
+svg.sim .big2{font:800 20px 'Bricolage Grotesque',sans-serif;fill:var(--ink)}
+.sl{display:grid;gap:2px;color:var(--ink);font-size:14px;font-weight:600}
+.sl b{color:var(--red)}
+.sl input[type=range]{width:100%;height:28px;accent-color:var(--red)}
+.popts{display:grid;gap:8px}
+.popts button{justify-content:flex-start;text-align:left;width:100%;border-width:2px;border-radius:12px;font-weight:500}
+.popts button[aria-checked=true]{border-color:var(--red);background:color-mix(in srgb,var(--red) 8%,transparent)}
+.popts button.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent);opacity:1}
+.popts button.wrong{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent);opacity:1}
+.pfb:empty{display:none}
+.pfb{display:flex;gap:12px;align-items:flex-start;border-radius:14px;padding:12px 14px}
+.pfb p{margin:2px 0 0}.pfb.yes{background:color-mix(in srgb,var(--ok) 15%,transparent)}.pfb.yes b{color:var(--ok)}
+.pfb.no{background:color-mix(in srgb,var(--warn) 12%,transparent)}.pfb.no b{color:var(--warn)}
+.pfb.hint{background:var(--bg);color:var(--mute)}
+.pact{display:flex;justify-content:flex-end}.pact .primary{min-width:160px;justify-content:center;font-size:17px;min-height:50px;border-radius:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.nchip{min-height:40px;min-width:48px;justify-content:center;border-radius:10px;border-width:2px;font-weight:700}
+.nchip[aria-pressed=true]{background:#f5a524;border-color:#1d1b3f;color:#1d1b3f}
+.bars{display:grid;gap:6px;margin-top:10px}
+.brow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 40px;gap:8px;align-items:center;font-size:14px}
+.brow small{color:var(--mute)}.brow i{height:14px;border-radius:9px;background:var(--line);overflow:hidden}.brow b{display:block;height:100%;background:var(--red);transition:width .3s}.brow em{font-style:normal;font-weight:700;text-align:right}
+/* level path */
+.path{list-style:none;padding:8px 0 6px;margin:14px 0 0;display:flex;gap:0;overflow-x:auto}
+.path li{flex:1 0 128px;display:grid;justify-items:center;text-align:center;gap:6px;position:relative;font-size:13px;padding:0 6px}
+.path li::before{content:"";position:absolute;top:31px;left:-50%;width:100%;height:5px;background:var(--line);z-index:0}
+.path li:first-child::before{display:none}
+.path li.done::before,.path li.open::before{background:#f5a524}
+.path button{position:relative;z-index:1;width:66px;height:66px;min-height:0;border-radius:50%;padding:0;justify-content:center;border:3px solid var(--ink);background:var(--paper);font:800 22px 'Bricolage Grotesque',sans-serif;box-shadow:0 5px 0 var(--ink)}
+.path li.done button{background:#f5a524;color:#1d1b3f}
+.path li.open button{background:var(--red);color:#fff;border-color:var(--ink)}
+.path li.lock button{border-style:dashed;color:var(--mute);box-shadow:none;cursor:default}
+.path button:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+.path .stars{color:var(--amber);letter-spacing:1px;min-height:1em}
+.path .nm{font-weight:600;line-height:1.25}.path .chn{color:var(--mute);font-size:11.5px}
+/* ---------- focus mode ---------- */
+dialog.focus{max-width:none;width:100vw;height:100dvh;max-height:none;margin:0;border:0;border-radius:0;background:var(--night);color:#ecebf8;padding:0}
+dialog.focus::backdrop{background:var(--night)}
+.fwrap{max-width:760px;margin:0 auto;padding:clamp(18px,4vw,48px) 20px;display:grid;gap:20px;min-height:100%;align-content:start}
+.fwrap .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.fwrap .top button{background:transparent;color:#ecebf8;border-color:#3b3970}
+.timer{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.timer svg{width:150px;height:150px;flex:none}
+.timer .t{font:800 34px 'Bricolage Grotesque',sans-serif;fill:#fff}
+.timer .tl{font:500 12px 'Be Vietnam Pro',sans-serif;fill:#b9b6e6}
+.fwrap h2{font-size:clamp(24px,3.4vw,36px);font-weight:800;margin:0}
+.step{background:#26244f;border-radius:18px;padding:20px}
+.step .k{color:var(--spark);font-weight:700;font-size:14px}
+.step p{font-size:clamp(19px,2.4vw,24px);margin:6px 0 14px;line-height:1.35}
+.fwrap a{color:#c9c2ff}
+.fwrap textarea{background:#26244f;border-color:#3b3970;color:#fff}
+.fwrap label{color:#b9b6e6}
+.fwrap .btn,.fwrap button:not(.primary){background:transparent;color:#ecebf8;border-color:#3b3970}
+.fwrap button.primary{background:var(--spark);border-color:var(--spark);color:#1d1b3f}
+.dots{display:flex;gap:6px}.dots i{width:28px;height:6px;border-radius:9px;background:#3b3970}.dots i.on{background:var(--spark)}
+/* ---------- celebration ---------- */
+.cele{position:fixed;inset:0;z-index:40;display:none;place-items:center;background:color-mix(in srgb,var(--night) 82%,transparent);padding:20px}
+.cele.on{display:grid}
+.cele .box{background:var(--paper);color:var(--ink);border-radius:24px;padding:32px 28px;max-width:420px;width:100%;text-align:center;border:2px solid var(--ink);box-shadow:8px 8px 0 var(--spark);position:relative}
+.cele .xp{font:800 64px/1 'Bricolage Grotesque',sans-serif;color:var(--amber)}
+.cele svg.burst{position:absolute;left:50%;top:0;width:360px;height:220px;transform:translate(-50%,-55%);pointer-events:none;overflow:visible}
+.cele svg.burst line{stroke:var(--spark);stroke-width:4;stroke-linecap:round;stroke-dasharray:40;stroke-dashoffset:40;animation:shoot .7s ease-out forwards}
+@keyframes shoot{to{stroke-dashoffset:-40}}
+.cele .newb{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+@media(prefers-reduced-motion:reduce){.pulse,.cele svg.burst line{animation:none}.cele svg.burst line{stroke-dashoffset:0}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <div class="banner" id="banner"></div>
-<header class="top"><div class="band brand" style="padding-bottom:14px">
-  <div><h1>Sổ học Computation and Cognition</h1>
-  <p>Mỗi ngày một bài nhỏ theo lộ trình ngành MIT 6-9, tài liệu từ MIT OpenCourseWare.</p></div>
-  <p id="sync">Đang tải tiến độ…</p>
+<header class="top"><div class="band brand" style="padding-top:12px;padding-bottom:12px">
+  <a class="logo" href="#hom-nay">Sổ học <b>6-9</b></a>
+  <div class="hud" id="hud"></div>
 </div></header>
 <nav class="tabs" aria-label="Mục">
   <a href="#hom-nay">Hôm nay</a><a href="#lo-trinh">Lộ trình</a><a href="#chung-chi">Chứng chỉ</a><a href="#portfolio">Portfolio</a><a href="#on-tap">Ôn tập</a><a href="#bai-tap">Kho bài tập</a><a href="#code">Code</a><a href="#lab">Lab</a><a href="#nhac-nho">Nhắc nhở</a>
 </nav>
 
 <main>
-<section class="view band" id="v-hom-nay">
-  <div class="grid2">
-    <div id="today"><div class="card"><p class="muted">Đang tải bài học hôm nay…</p></div></div>
-    <div>
-      <div class="card">
-        <h3>Nhật ký học: 10 tuần gần nhất</h3>
-        <svg class="raster" id="raster" viewBox="0 0 420 170" role="img" aria-label="Các ngày đã học trong 10 tuần gần nhất"></svg>
-        <div class="stat" id="stats"></div>
-        <div class="bar" aria-hidden="true"><i id="progbar" style="width:0"></i></div>
-        <p class="muted" id="paceTxt"></p>
+<section class="view" id="v-hom-nay">
+  <div class="hero"><div class="band">
+    <div class="hero-grid">
+      <div class="hero-l">
+        <div class="say"><span id="mascot"></span><p class="bubble" id="say"></p></div>
+        <p class="hi" id="greet"></p>
+        <h1 id="heroT">Đang tải…</h1>
+        <p class="hsub" id="heroSub"></p>
       </div>
-      <div class="card cardrev" style="margin-top:18px" id="duebox"></div>
+      <div class="stage" id="stage" aria-live="polite"></div>
     </div>
+    <svg class="axon" id="axon" viewBox="0 0 1000 120" role="img" aria-label="Hành trình 7 chương"></svg>
+    <div class="axcap" id="axcap"></div>
+  </div></div>
+  <div class="band" style="padding-bottom:0">
+    <div class="row" style="justify-content:space-between;align-items:baseline"><h2 style="margin:0">Thí nghiệm tương tác</h2><span class="muted" id="pathStat"></span></div>
+    <p class="muted" style="margin:.3em 0 0">Kéo, thử, trả lời. Mỗi thí nghiệm 2–4 phút, xong cái này mở cái tiếp theo.</p>
+    <ol class="path" id="path"></ol>
+  </div>
+  <div class="band">
+    <div class="today-grid">
+      <div id="today"></div>
+      <div class="side">
+        <div class="card" id="quests"></div>
+        <div class="card" id="week"></div>
+        <div class="card" id="badges"></div>
+      </div>
+    </div>
+    <p id="sync" style="margin-top:18px">Đang tải tiến độ…</p>
   </div>
 </section>
 
@@ -229,7 +390,10 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px}
   <div class="row"><input id="maicUrl" type="url" placeholder="https://open.maic.chat/classroom/..." style="flex:1"><button id="maicSave">Lưu link</button></div>
   <div class="row" style="justify-content:flex-end;margin-top:14px"><button id="maicClose">Đóng</button></div>
 </dialog>
+<dialog class="focus" id="focus" aria-label="Chế độ tập trung"><div class="fwrap" id="fwrap"></div></dialog>
+<div class="cele" id="cele" role="dialog" aria-modal="true" aria-labelledby="celeT"><div class="box" id="celeBox"></div></div>
 <div class="toast" id="toast" role="status"></div>
+<script src="levels.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -17,7 +17,7 @@ function blobSave(name, data){ const a = document.createElement('a'); a.href = U
 async function copyText(txt){ try{ await navigator.clipboard.writeText(txt); toast('Đã sao chép'); }catch(e){ toast('Trình duyệt chặn sao chép – hãy bôi đen và sao chép thủ công'); } }
 
 // ================= state =================
-const DEF = {v:1, start: todayS(), time:'20:00', days:[1,2,3,4,5,6,0], dir:'hmi', pace:'mit', certs:{}, pf:{}, pfurl:{}, done:{}, notes:{}, maic:{}, rev:{}, quiz:{}, wrong:[], log:{}, notified:''};
+const DEF = {v:1, start: todayS(), time:'20:00', days:[1,2,3,4,5,6,0], dir:'hmi', pace:'mit', certs:{}, pf:{}, pfurl:{}, done:{}, notes:{}, maic:{}, rev:{}, quiz:{}, wrong:[], log:{}, notified:'', revN:0, revLog:{}, qLog:{}, badges:{}, best:0, lv:{}};
 let S = structuredClone(DEF);
 let LS = null; try { LS = window.localStorage; } catch(e) {}
 try { const raw = LS && LS.getItem('so-hoc-69'); if (raw) S = Object.assign(structuredClone(DEF), JSON.parse(raw)); } catch(e) {}
@@ -127,44 +127,253 @@ $('#maic7').onclick = () => {
   copyText(list.map((e,n) => `===== Bài ${n+1} (${fmtD(e.date)}) =====\n` + maicReq(e)).join('\n\n'));
 };
 
-// ================= Today =================
+// ================= Today: game layer =================
+const SPIKE = (sz=18, col='currentColor') => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 15h5l2.5-11 4 17 2.5-9H22" fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const keyMin = k => /^R\d+$/.test(k) ? 45 : (D.items[k]?.m || 30);
+function xpTotal(){
+  let x = 0; for (const k in S.done) x += keyMin(k);
+  for (const id in S.quiz) x += 5 * (S.quiz[id][0] || 0);
+  for (const id in (S.lv || {})) x += 20 + 10 * (S.lv[id].st || 1);
+  return x + 10 * (S.revN || 0);
+}
+const lvOf = xp => Math.floor(Math.sqrt(xp / 40)) + 1;
+const lvXp = L => 40 * (L - 1) * (L - 1);
+const TITLES = [[1,'Tế bào mới'],[2,'Neuron non'],[4,'Neuron biết phát xung'],[7,'Synapse vững chắc'],[11,'Mạch vi mô'],[16,'Vỏ não thị giác'],[22,'Mạng nhận thức'],[29,'Nhà khoa học 6-9']];
+const titleOf = L => TITLES.filter(t => L >= t[0]).pop()[1];
+const SHORT = {s0:'Võng mạc', s1:'Đồi thị', s2:'Hồi hải mã', s3:'Trán', s4:'Tiểu não', s5:'Vỏ liên hợp', s6:'Toàn não'};
+const SEMN = {s0:'IAP 2027', s1:'Xuân 2027', s2:'Hè 2027', s3:'Thu 2027', s4:'IAP 2028', s5:'Xuân 2028', s6:'Hè 2028'};
+const todayPlan = () => { const t = todayS(); return SEQ.filter(e => e.date === t || (S.done[e.key] === t)); };
+function bestStreak(){ const n = streak(); if (n > (S.best || 0)) { S.best = n; } return S.best || 0; }
+const BADGES = [
+  {id:'x1', n:'Thí nghiệm đầu', d:'Xong 1 thí nghiệm', ok: c => c.lvl >= 1, col:'#0f8a6a'},
+  {id:'b1', n:'Xung đầu tiên', d:'Xong buổi đầu tiên', ok: c => c.done >= 1, col:'#f5a524'},
+  {id:'s3', n:'Chuỗi 3 ngày', d:'Học 3 ngày liền', ok: c => c.best >= 3, col:'#ff7a45'},
+  {id:'b10', n:'10 buổi', d:'Xong 10 buổi', ok: c => c.done >= 10, col:'#f5a524'},
+  {id:'rv', n:'Nhớ lâu', d:'Ôn 1 thẻ', ok: c => c.rev >= 1, col:'#3a3ad0'},
+  {id:'q25', n:'25 câu đúng', d:'Trả lời đúng 25 câu', ok: c => c.right >= 25, col:'#0f8a6a'},
+  {id:'s7', n:'Chuỗi 7 ngày', d:'Học 7 ngày liền', ok: c => c.best >= 7, col:'#ff7a45'},
+  {id:'lv5', n:'Cấp 5', d:'Đạt cấp 5', ok: c => c.lv >= 5, col:'#4b2fe0'},
+  {id:'pf', n:'Repo đầu tiên', d:'Xong 1 bước portfolio', ok: c => c.pf >= 1, col:'#1d1b3f'},
+  {id:'b50', n:'50 buổi', d:'Xong 50 buổi', ok: c => c.done >= 50, col:'#f5a524'},
+  {id:'sem', n:'Qua 1 học kỳ', d:'Xong trọn 1 học kỳ', ok: c => c.sem >= 1, col:'#4b2fe0'},
+  {id:'s30', n:'Chuỗi 30 ngày', d:'Học 30 ngày liền', ok: c => c.best >= 30, col:'#ff7a45'},
+  {id:'x7', n:'Nhà thực nghiệm', d:'Xong cả 7 thí nghiệm', ok: c => c.lvl >= 7, col:'#0f8a6a'},
+  {id:'b100', n:'100 buổi', d:'Xong 100 buổi', ok: c => c.done >= 100, col:'#f5a524'},
+];
+function counts(){
+  const right = Object.values(S.quiz).reduce((a, s) => a + (s[0] || 0), 0);
+  const sem = GROUPS().filter(g => { const es = SEQ.filter(e => e.ph === g.id); return es.length && es.every(e => S.done[e.key]); }).length;
+  const pf = Object.values(S.pf).reduce((a, o) => a + Object.keys(o).length, 0);
+  return {done: Object.keys(S.done).length, best: bestStreak(), rev: S.revN || 0, right, lv: lvOf(xpTotal()), sem, pf, lvl: Object.keys(S.lv || {}).length};
+}
+function badgeSvg(b, got){
+  return `<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 3l23 13v28L30 57 7 44V16z" fill="${got ? b.col : 'var(--line)'}"/><path d="M14 33h8l3-12 6 20 3-9h12" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+function newBadges(){
+  const c = counts(), out = []; S.badges = S.badges || {};
+  for (const b of BADGES) if (b.ok(c) && !S.badges[b.id]) { S.badges[b.id] = todayS(); out.push(b); }
+  return out;
+}
+
+function renderHud(){
+  const xp = xpTotal(), L = lvOf(xp), a = lvXp(L), b = lvXp(L + 1), n = streak();
+  $('#hud').innerHTML = `<span class="chip" title="${esc(titleOf(L))}">Cấp ${L}<span class="mini" aria-hidden="true"><i style="width:${(100*(xp-a)/(b-a)).toFixed(0)}%"></i></span><span class="muted" style="font-weight:500">${xp - a}/${b - a} XP</span></span><span class="chip" style="color:var(--amber)">${SPIKE(18)}<span style="color:var(--ink)">${n} ngày</span></span>`;
+}
+
+function renderAxon(){
+  const groups = GROUPS(), total = SEQ.length, ci = curIndex(), doneN = SEQ.filter(e => S.done[e.key]).length;
+  const W = 1000, y = 52, x0 = 14, x1 = W - 14;
+  let svg = '', acc = 0;
+  const X = k => x0 + (x1 - x0) * k / total;
+  svg += `<line x1="${x0}" x2="${x1}" y1="${y}" y2="${y}" stroke="#3b3970" stroke-width="4" stroke-linecap="round"/>`;
+  const curPh = SEQ[ci]?.ph;
+  groups.forEach((g, gi) => {
+    const n = SEQ.filter(e => e.ph === g.id).length; if (!n) return;
+    const a = X(acc) + 5, b = X(acc + n) - 5, dn = SEQ.filter(e => e.ph === g.id && S.done[e.key]).length;
+    const isNow = g.id === curPh;
+    svg += `<g class="${isNow ? 'now' : ''}"><rect x="${a}" y="${y-13}" width="${b-a}" height="26" rx="13" fill="${isNow ? '#2e2b66' : '#26244f'}" stroke="${isNow ? '#6f63ff' : '#3b3970'}"/>`;
+    if (dn) svg += `<rect x="${a}" y="${y-13}" width="${(b-a)*dn/n}" height="26" rx="13" fill="#f5a524"/>`;
+    svg += `<text x="${(a+b)/2}" y="${y+36}" text-anchor="middle">${esc(SHORT[g.id] || g.name.split(':')[0])}</text></g>`;
+    acc += n;
+  });
+  // node of Ranvier markers + finish
+  svg += `<circle cx="${x1}" cy="${y}" r="9" fill="#1d1b3f" stroke="#f5a524" stroke-width="3"/><text x="${x1}" y="${y-22}" text-anchor="end" style="fill:#fff">Tốt nghiệp</text>`;
+  const cx = X(ci + .5);
+  svg += `<g aria-hidden="true"><circle class="pulse" cx="${cx}" cy="${y}" r="7" fill="none" stroke="#f5a524" stroke-width="2"/><circle id="apDot" cx="${cx}" cy="${y}" r="8" fill="#fff" stroke="#f5a524" stroke-width="4"/><text x="${Math.min(Math.max(cx, 40), x1-60)}" y="${y-22}" text-anchor="middle" style="fill:#fff">Bạn ở đây</text></g>`;
+  $('#axon').innerHTML = svg;
+  // one orchestrated moment: the action potential travels to where you are
+  const dot = $('#apDot');
+  if (dot && !matchMedia('(prefers-reduced-motion: reduce)').matches && !renderAxon.played){
+    renderAxon.played = true;
+    dot.animate([{transform:`translateX(${x0 - cx}px)`}, {transform:'translateX(0)'}], {duration: 1400, easing:'cubic-bezier(.2,.7,.2,1)'});
+  }
+  const g = groups.find(x => x.id === curPh), endD = SEQ[SEQ.length-1].date;
+  const lag = SEQ.filter(e => e.date < todayS() && !S.done[e.key]).length;
+  $('#axcap').innerHTML = `<span><b>${(100*doneN/total).toFixed(doneN && doneN < total/100 ? 1 : 0)}%</b> chặng đường</span><span><b>${doneN}</b> / ${total} buổi</span><span>Chương ${groups.indexOf(g)+1}/${groups.length}: ${esc(SHORT[g?.id] || '')} (${esc(SEMN[g?.id] || g?.name || '')})</span><span>${lag > 0 ? `Chậm ${lag} buổi so với lịch` : 'Đúng tiến độ'} · về đích ${esc(fmtD(endD))}</span>`;
+}
+
 function renderToday(){
   const i = curIndex(), e = SEQ[i], it = item(e), c = D.courses[it.c];
-  const done = !!S.done[e.key];
-  const steps = it.s.map((s,n) => `<li><input type="checkbox" id="st${n}" aria-label="Bước ${n+1}"><label for="st${n}" style="color:var(--ink);font-size:16px">${esc(s)}</label></li>`).join('');
+  const done = !!S.done[e.key], first = it.s[0] || 'Mở tài liệu và đọc lướt 5 phút';
   const maicUrl = S.maic[e.key];
-  $('#today').innerHTML = `<div class="card lesson">
-    <div class="meta"><span class="pill red">Buổi ${i+1}/${SEQ.length}</span><span class="pill">${esc(KIND[it.k]||'')}</span><span class="pill">~${it.m} phút</span><span class="pill">${esc(fmtD(e.date))}</span></div>
-    <p class="muted" style="margin:0 0 4px">${esc(phaseName(e.ph))}${c ? ' · MIT ' + esc(it.c) + ' – ' + esc(c.n) : ''}</p>
+  $('#today').innerHTML = `<article class="card quest">
+    <div class="kind"><span class="tag">${esc(KIND[it.k] || '')}</span><span class="tag plain">~${it.m} phút</span><span class="tag xp">+${it.m} XP</span><span class="tag plain">Buổi ${i+1}</span></div>
     <h2>${esc(it.t)}</h2>
-    <ol class="steps">${steps}</ol>
-    <div class="row">
-      ${it.u ? `<a class="btn" href="${esc(it.u)}" target="_blank" rel="noopener">Mở tài liệu MIT OCW</a>` : `<a class="btn" href="#on-tap">Mở mục Ôn tập</a>`}
-      ${it.code ? `<a class="btn" href="#code" data-file="${esc(it.code)}">Mở code ${esc(it.code)}</a>` : ''}
+    <p class="from">${c ? 'MIT ' + esc(it.c) + ' · ' + esc(c.n) : 'Buổi ôn tập'}</p>
+    ${done ? `<p class="done-state">${SPIKE(24)} Đã xong buổi này</p>` : `<div class="first"><span class="n">1</span><div><p>${esc(first)}</p><small>Bước đầu tiên. Làm xong bước này là đã bắt đầu.</small></div></div>
+    <div class="row"><button class="primary go" id="go">Bắt đầu 5 phút</button><button id="finish">Đánh dấu đã xong</button></div>`}
+    <div class="row links">
+      ${it.u ? `<a class="btn" href="${esc(it.u)}" target="_blank" rel="noopener">Tài liệu MIT OCW</a>` : `<a class="btn" href="#on-tap">Mở Ôn tập</a>`}
+      ${it.code ? `<a class="btn" href="#code" data-file="${esc(it.code)}">Code ${esc(it.code)}</a>` : ''}
       ${it.lab ? `<a class="btn" href="#lab" data-lab="${esc(it.lab)}">Mở lab</a>` : ''}
-      ${e.review ? '' : `<button data-maic="${esc(e.key)}">${maicUrl ? 'Sửa lớp học OpenMAIC' : 'Tạo lớp học OpenMAIC'}</button>`}
-      ${maicUrl ? `<a class="btn" href="${esc(maicUrl)}" target="_blank" rel="noopener">Vào lớp học OpenMAIC</a>` : ''}
+      ${e.review ? '' : maicUrl ? `<a class="btn" href="${esc(maicUrl)}" target="_blank" rel="noopener">Lớp học OpenMAIC</a>` : `<button data-maic="${esc(e.key)}">Tạo lớp OpenMAIC</button>`}
     </div>
-    <label for="note" style="display:block;margin-top:18px">Ghi chú của bạn (dùng lại khi ôn tập)</label>
-    <textarea id="note" placeholder="3–5 ý chính, công thức, câu hỏi còn thắc mắc…">${esc(S.notes[e.key]||'')}</textarea>
-    <div class="row" style="margin-top:12px">
-      <button class="primary" id="finish" ${done?'disabled':''}>${done ? 'Đã hoàn thành' : 'Hoàn thành buổi học hôm nay'}</button>
-      ${i>0 ? '<button id="undo">Hoàn tác buổi trước</button>' : ''}
-    </div></div>`;
-  const t = todayS(), more = SEQ.filter((x, j) => j > i && !S.done[x.key] && x.date <= t);
-  if (more.length) $('#today').insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:18px"><h3>Còn ${more.length} buổi nữa trong kế hoạch hôm nay</h3><ol class="steps">${more.slice(0,8).map(x => { const y = item(x); return `<li><span class="pill">${esc(y.c || 'Ôn tập')}</span><span style="flex:1">${esc(y.t)} <span class="muted">· ~${y.m} phút</span></span></li>`; }).join('')}</ol><p class="muted">Hoàn thành buổi ở trên, buổi kế tiếp sẽ tự hiện ra.</p></div>`);
+    <details><summary>Tất cả ${it.s.length} bước và ghi chú</summary>
+      <ol style="padding-left:20px">${it.s.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
+      <label for="note">Ghi chú (dùng lại khi ôn tập)</label>
+      <textarea id="note" placeholder="3–5 ý chính, công thức, câu hỏi còn thắc mắc…">${esc(S.notes[e.key]||'')}</textarea>
+      ${i>0 ? '<div class="row" style="margin-top:10px"><button id="undo">Mở lại buổi trước</button></div>' : ''}
+    </details></article>`;
   $('#note').oninput = ev => { S.notes[e.key] = ev.target.value; save(); };
-  $('#finish').onclick = () => finish(e);
+  const f = $('#finish'); if (f) f.onclick = () => finish(e);
+  const g = $('#go'); if (g) g.onclick = () => openFocus(e);
   const u = $('#undo'); if (u) u.onclick = () => { const p = SEQ[i-1]; delete S.done[p.key]; delete S.rev[p.key]; save(); renderAll(); toast('Đã mở lại buổi trước'); };
 }
+
+function renderStats(){
+  renderHud(); renderAxon(); renderPath();
+  const t = todayS(), plan = todayPlan(), due = dueCards().length;
+  const qn = (S.qLog || {})[t] || 0, rn = (S.revLog || {})[t] || 0;
+  const items = plan.map(x => ({ok: !!S.done[x.key], txt: esc(item(x).t), pts: '+' + keyMin(x.key) + ' XP'}));
+  if (!items.length) items.push({ok: !!S.log[t], txt: 'Một buổi bất kỳ (hôm nay là ngày nghỉ trong lịch)', pts: '+XP'});
+  items.push({ok: due === 0 && (rn > 0 || !Object.keys(S.rev).length || true) && due === 0, txt: due ? `<a href="#on-tap">Ôn ${due} thẻ đến hạn</a>` : rn ? `Đã ôn ${rn} thẻ` : 'Không có thẻ cần ôn', pts: '+10 XP/thẻ'});
+  items.push({ok: qn >= 5, txt: `<a href="#bai-tap">Trả lời 5 câu trắc nghiệm</a> <span class="muted">(${Math.min(qn,5)}/5)</span>`, pts: '+5 XP/câu'});
+  const okN = items.filter(x => x.ok).length, R = 22, C = 2 * Math.PI * R;
+  $('#quests').innerHTML = `<div class="ring"><svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="${R}" fill="none" stroke="var(--line)" stroke-width="6"/><circle cx="28" cy="28" r="${R}" fill="none" stroke="var(--ok)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-okN/items.length)}" transform="rotate(-90 28 28)"/></svg><div><h3>Nhiệm vụ hôm nay</h3><span class="muted">${okN}/${items.length} hoàn thành</span></div></div>
+    <ul class="ql">${items.map(x => `<li class="${x.ok ? 'ok' : ''}"><span class="box" aria-hidden="true">${x.ok ? '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 7l3.5 3.5L12 3.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>' : ''}</span><span class="txt">${x.txt}</span><span class="pts">${x.pts}</span></li>`).join('')}</ul>`;
+  // week strip
+  const now = new Date(), mon = addDays(now, -((now.getDay() + 6) % 7)), n = streak(), best = bestStreak();
+  const days = Array.from({length:7}, (_, k) => addDays(mon, k));
+  $('#week').innerHTML = `<div class="row" style="justify-content:space-between;align-items:flex-end"><div><span class="big">${n}</span> <span class="muted">ngày liên tiếp</span></div><span class="muted">Kỷ lục: ${best} ngày</span></div>
+    <div class="week">${days.map(d => { const s = ymd(d), on = !!S.log[s]; return `<div class="${on ? 'on' : ''} ${s === t ? 'today' : ''}"><i>${on ? SPIKE(20, '#1d1b3f') : ''}</i>${VN_DOW[d.getDay()]}</div>`; }).join('')}</div>
+    <p class="muted" style="margin:12px 0 0">${S.log[t] ? 'Hôm nay đã có xung. Mai gặp lại.' : n ? `Học một buổi hôm nay để chuỗi lên ${n + 1}.` : 'Một buổi hôm nay là bắt đầu chuỗi mới.'}</p>`;
+  const c = counts(), got = BADGES.filter(b => b.ok(c)).length;
+  $('#badges').innerHTML = `<div class="row" style="justify-content:space-between"><h3 style="margin:0">Huy hiệu</h3><span class="muted">${got}/${BADGES.length}</span></div>
+    <div class="badges">${BADGES.map(b => { const g = b.ok(c); return `<div class="badge ${g ? 'got' : ''}" title="${esc(b.d)}">${badgeSvg(b, g)}<span>${esc(b.n)}</span>${g ? '' : `<span class="muted" style="font-size:10.5px;font-weight:400">${esc(b.d)}</span>`}</div>`; }).join('')}</div>`;
+  save();
+}
+
+
+// ================= Hero: mascot + live experiment =================
+const nextLevel = () => Levels.list.find(l => !S.lv[l.id]);
+const unlocked = id => { const i = Levels.list.findIndex(l => l.id === id); return i === 0 || !!S.lv[Levels.list[i-1].id] || !!S.lv[id]; };
+function renderHero(id){
+  const h = new Date().getHours(), studied = !!S.log[todayS()], n = streak();
+  $('#greet').textContent = (h < 11 ? 'Chào buổi sáng' : h < 18 ? 'Chào buổi chiều' : 'Chào buổi tối') + ' · ' + fmtD(todayS());
+  $('#mascot').innerHTML = Levels.mascot(studied ? 'wow' : 'happy', 84);
+  const lv = id ? Levels.list.find(l => l.id === id) : nextLevel();
+  $('#say').textContent = !Object.keys(S.lv).length && !Object.keys(S.done).length ? 'Chào! Mình là Xung, một neuron. Mỗi lần bạn học, mình phát một xung.'
+    : studied ? 'Hôm nay mình sáng rực rồi. Chơi thêm một thí nghiệm nữa không?'
+    : n ? `Chuỗi ${n} ngày đang chờ. Một thí nghiệm nhỏ là giữ được.` : 'Mình hơi buồn ngủ. Đánh thức mình bằng một thí nghiệm nhé?';
+  if (lv){
+    $('#heroT').textContent = lv.t;
+    $('#heroSub').textContent = `Thí nghiệm ${Levels.list.indexOf(lv)+1}/${Levels.list.length} · ${lv.ch} · liên quan MIT ${lv.c}. Làm ngay ở khung bên cạnh, không cần đọc trước.`;
+    Levels.play($('#stage'), lv.id, {onDone: r => levelDone(lv, r)});
+  } else {
+    $('#heroT').textContent = 'Bạn đã xong cả 7 thí nghiệm.';
+    $('#heroSub').textContent = 'Giờ là lúc vào bài MIT thật. Bắt đầu 5 phút, phần khó nhất là mở đầu.';
+    const e = SEQ[curIndex()];
+    $('#stage').innerHTML = `<div class="player"><p class="pch">Bài MIT hôm nay</p><p class="ptxt">${esc(item(e).t)}</p><div class="pact" style="justify-content:flex-start"><button class="primary" id="stageGo">Bắt đầu 5 phút</button></div></div>`;
+    $('#stageGo').onclick = () => openFocus(e);
+  }
+}
+function levelDone(lv, r){
+  const t = todayS(), xp0 = xpTotal(), L0 = lvOf(xp0), first = !S.lv[lv.id];
+  const prev = S.lv[lv.id]; S.lv[lv.id] = {d: t, st: Math.max(r.stars, prev?.st || 0)};
+  if (!S.log[t]) S.log[t] = 0.5;
+  const xp1 = xpTotal(), L1 = lvOf(xp1), nb = newBadges(); save();
+  renderStats(); renderHud();
+  const nx = nextLevel();
+  celebrate(xp1 - xp0, L1 > L0 ? L1 : 0, nb, {label: 'Thí nghiệm hoàn thành', head: '★'.repeat(r.stars) + '☆'.repeat(3 - r.stars) + (r.stars === 3 ? ' Không sai câu nào' : ''),
+    sub: first ? 'Thí nghiệm này giờ đã mở khóa bài MIT liên quan trong lộ trình.' : 'Làm lại giúp nhớ lâu hơn.',
+    btn: 'Vào bài MIT hôm nay', go: () => { renderHero(); $('#today').scrollIntoView({behavior:'smooth', block:'start'}); },
+    alt: nx ? 'Thí nghiệm tiếp theo' : '', altGo: () => { renderHero(); scrollTo({top:0, behavior:'smooth'}); }});
+}
+function renderPath(){
+  const L = Levels.list, nx = nextLevel();
+  $('#pathStat').textContent = `${Object.keys(S.lv).length}/${L.length} xong`;
+  $('#path').innerHTML = L.map((l, k) => { const d = S.lv[l.id], op = !d && unlocked(l.id), cls = d ? 'done' : op ? 'open' : 'lock';
+    return `<li class="${cls}"><button type="button" data-lv="${l.id}" ${cls === 'lock' ? 'aria-disabled="true"' : ''} aria-label="${esc(l.t)}${d ? ', đã xong' : op ? ', đang mở' : ', chưa mở khóa'}">${d ? '✓' : cls === 'lock' ? '<svg width="20" height="22" viewBox="0 0 20 22" aria-hidden="true"><rect x="2" y="9" width="16" height="12" rx="3" fill="currentColor"/><path d="M5 9V6a5 5 0 0110 0v3" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>' : k+1}</button>
+      <span class="stars">${d ? '★'.repeat(d.st) : ''}</span><span class="nm">${esc(l.t)}</span><span class="chn">${esc(l.ch.split(' · ')[0])}</span></li>`; }).join('');
+}
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-lv]'); if (!b) return;
+  if (!unlocked(b.dataset.lv)) { toast('Xong thí nghiệm trước để mở khóa'); return; }
+  renderHero(b.dataset.lv); scrollTo({top:0, behavior:'smooth'});
+});
+
+// ================= Focus mode =================
+let fT = null;
+function openFocus(e){
+  const it = item(e), dlg = $('#focus'), steps = it.s.length ? it.s : ['Học theo tài liệu'];
+  let step = 0, secs = 300, total = 300, running = true, extended = false;
+  const draw = () => {
+    const mm = Math.floor(secs/60), ss = String(secs%60).padStart(2,'0'), R = 64, C = 2*Math.PI*R;
+    $('#fwrap').innerHTML = `<div class="top"><span style="color:#b9b6e6">${esc(it.c ? 'MIT ' + it.c : 'Ôn tập')} · ~${it.m} phút</span><button id="fx">Thoát</button></div>
+      <h2>${esc(it.t)}</h2>
+      <div class="timer"><svg viewBox="0 0 150 150" role="img" aria-label="Còn ${mm} phút ${ss} giây"><circle cx="75" cy="75" r="${R}" fill="none" stroke="#3b3970" stroke-width="10"/><circle cx="75" cy="75" r="${R}" fill="none" stroke="#f5a524" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-secs/total)}" transform="rotate(-90 75 75)"/><text class="t" x="75" y="80" text-anchor="middle">${mm}:${ss}</text><text class="tl" x="75" y="104" text-anchor="middle">${secs ? (running ? 'đang chạy' : 'tạm dừng') : 'hết giờ'}</text></svg>
+        <div style="display:grid;gap:10px;flex:1">
+          ${secs === 0 && !extended ? `<p style="margin:0">Xong 5 phút đầu. Phần khó nhất đã qua.</p><div class="row"><button class="primary" id="fmore">Học tiếp ${Math.max(5, it.m - 5)} phút</button><button id="fstop">Dừng ở đây hôm nay</button></div>` : `<div class="row"><button id="fp">${running ? 'Tạm dừng' : 'Tiếp tục'}</button><button id="f5">+5 phút</button></div>`}
+          ${it.u ? `<a class="btn" href="${esc(it.u)}" target="_blank" rel="noopener">Mở tài liệu MIT OCW</a>` : ''}
+        </div></div>
+      <div class="step"><div class="dots" aria-hidden="true">${steps.map((_, k) => `<i class="${k <= step ? 'on' : ''}"></i>`).join('')}</div>
+        <p class="k" style="margin-top:12px">Bước ${step+1}/${steps.length}</p><p>${esc(steps[step])}</p>
+        <div class="row">${step < steps.length - 1 ? '<button class="primary" id="fnext">Xong bước này</button>' : '<button class="primary" id="fdone">Hoàn thành buổi học</button>'}${step > 0 ? '<button id="fback">Bước trước</button>' : ''}</div></div>
+      <div><label for="fnote">Ghi nhanh điều vừa học</label><textarea id="fnote" placeholder="Một ý chính là đủ">${esc(S.notes[e.key]||'')}</textarea></div>`;
+    $('#fx').onclick = close;
+    $('#fnote').oninput = ev => { S.notes[e.key] = ev.target.value; save(); };
+    const q = id => document.getElementById(id);
+    if (q('fp')) q('fp').onclick = () => { running = !running; draw(); };
+    if (q('f5')) q('f5').onclick = () => { secs += 300; total += 300; draw(); };
+    if (q('fmore')) q('fmore').onclick = () => { extended = true; secs = total = Math.max(5, it.m - 5) * 60; running = true; draw(); };
+    if (q('fstop')) q('fstop').onclick = () => { close(); toast('5 phút hôm nay vẫn được tính. Mai học tiếp nhé.'); if (!S.log[todayS()]) { S.log[todayS()] = 0.5; save(); renderStats(); } };
+    if (q('fnext')) q('fnext').onclick = () => { step++; draw(); };
+    if (q('fback')) q('fback').onclick = () => { step--; draw(); };
+    if (q('fdone')) q('fdone').onclick = () => { close(); finish(e); };
+  };
+  const close = () => { clearInterval(fT); dlg.close(); };
+  clearInterval(fT);
+  fT = setInterval(() => { if (!running || secs <= 0) return; secs--; if (secs % 1 === 0) { const t = dlg.querySelector('.t'); if (t && secs % 5 && secs > 0) { const R = 64, C = 2*Math.PI*R; t.textContent = Math.floor(secs/60) + ':' + String(secs%60).padStart(2,'0'); dlg.querySelectorAll('circle')[1].setAttribute('stroke-dashoffset', C*(1-secs/total)); } else draw(); } }, 1000);
+  dlg.onclose = () => clearInterval(fT);
+  draw(); dlg.showModal();
+}
+
+// ================= Finish + celebration =================
 function finish(e){
-  const t = todayS();
-  S.done[e.key] = t; S.log[t] = (S.log[t]||0) + 1;
+  const t = todayS(), xp0 = xpTotal(), L0 = lvOf(xp0);
+  S.done[e.key] = t; S.log[t] = Math.floor(S.log[t] || 0) + 1;
   if (!e.review && item(e).k !== 'project') S.rev[e.key] = {due: ymd(addDays(new Date(),1)), iv:1};
   const it = item(e);
   if (it.pf){ const sib = Object.entries(D.items).filter(([k, x]) => x.pf === it.pf && x.pfs === it.pfs); if (sib.every(([k]) => S.done[k])){ S.pf[it.pf] = S.pf[it.pf] || {}; S.pf[it.pf][it.pfs] = 1; } }
-  save(); renderAll(); toast('Tuyệt! Đã ghi nhận buổi học hôm nay');
+  const xp1 = xpTotal(), L1 = lvOf(xp1), nb = newBadges();
+  save(); renderAll(); celebrate(xp1 - xp0, L1 > L0 ? L1 : 0, nb);
 }
+function celebrate(gain, lvUp, nb, opt = {}){
+  const box = $('#celeBox'), rays = Array.from({length:12}, (_, k) => { const a = (k/12)*Math.PI - Math.PI, r1 = 40, r2 = 120; return `<line x1="${180+Math.cos(a)*r1}" y1="${150+Math.sin(a)*r1}" x2="${180+Math.cos(a)*r2}" y2="${150+Math.sin(a)*r2}" style="animation-delay:${k*25}ms"/>`; }).join('');
+  const left = todayPlan().filter(x => !S.done[x.key]).length;
+  box.innerHTML = `<svg class="burst" viewBox="0 0 360 220" aria-hidden="true">${rays}</svg>
+    <div style="display:flex;justify-content:center">${Levels.mascot('wow', 64)}</div><p class="muted" style="margin:0">${esc(opt.label || 'Buổi học đã xong')}</p>
+    <div class="xp">+${gain} XP</div>
+    <h2 id="celeT" style="margin:.4em 0 .2em">${lvUp ? `Lên cấp ${lvUp}: ${esc(titleOf(lvUp))}` : opt.head || `Chuỗi ${streak()} ngày`}</h2>
+    ${nb.length ? `<p class="muted" style="margin:8px 0 0">Huy hiệu mới</p><div class="newb">${nb.map(b => `<div class="badge got" style="width:84px">${badgeSvg(b, true)}<span>${esc(b.n)}</span></div>`).join('')}</div>` : ''}
+    <p class="muted">${opt.sub || (left ? `Còn ${left} buổi trong kế hoạch hôm nay.` : 'Kế hoạch hôm nay đã xong.')}</p>
+    <div class="row" style="justify-content:center"><button class="primary" id="celeOk">${esc(opt.btn || (left ? 'Sang buổi tiếp theo' : 'Tuyệt'))}</button>${opt.alt ? `<button id="celeAlt">${esc(opt.alt)}</button>` : ''}</div>`;
+  $('#cele').classList.add('on'); $('#celeOk').focus();
+  const shut = () => $('#cele').classList.remove('on');
+  $('#celeOk').onclick = () => { shut(); if (opt.go) opt.go(); else { location.hash = '#hom-nay'; $('#today').scrollIntoView({behavior:'smooth', block:'start'}); } };
+  const al = $('#celeAlt'); if (al) al.onclick = () => { shut(); opt.altGo && opt.altGo(); };
+}
+
 document.addEventListener('click', ev => {
   const a = ev.target.closest('[data-file],[data-lab],[data-maic]'); if (!a) return;
   if (a.dataset.file) pendingFile = a.dataset.file;
@@ -177,32 +386,6 @@ function streak(){
   const days = S.days.length ? S.days : [0,1,2,3,4,5,6];
   for (let k=0;k<800;k++){ const s=ymd(d); if (S.log[s]) n++; else if (days.includes(d.getDay())) break; d=addDays(d,-1); }
   return n;
-}
-function renderStats(){
-  // raster: 7 rows (weekday) x 10 weeks; a spike = a study day
-  const end = new Date();
-  let svg = '';
-  const W = 420, top = 8, rowH = 21, left = 30;
-  ['T2','T3','T4','T5','T6','T7','CN'].forEach((l,r) => { svg += `<text x="0" y="${top+r*rowH+15}" font-size="11" fill="currentColor" opacity=".55">${l}</text><line x1="${left}" x2="${W}" y1="${top+r*rowH+18}" y2="${top+r*rowH+18}" stroke="currentColor" opacity=".12"/>`; });
-  const first = addDays(end, -69);
-  for (let k=0;k<70;k++){
-    const d = addDays(first,k), r = (d.getDay()+6)%7, x = left + k*(W-left-6)/70 + 3;
-    const y = top + r*rowH;
-    const isT = ymd(d) === todayS();
-    if (S.log[ymd(d)]) svg += `<line x1="${x}" x2="${x}" y1="${y+2}" y2="${y+18}" stroke="var(--red)" stroke-width="2.4" stroke-linecap="round"/>`;
-    if (isT) svg += `<circle cx="${x}" cy="${y+10}" r="5" fill="none" stroke="var(--blue)" stroke-width="1.5"/>`;
-  }
-  $('#raster').innerHTML = svg; $('#raster').style.color = 'var(--ink)';
-  const doneN = SEQ.filter(e => S.done[e.key]).length;
-  const due = dueCards().length;
-  $('#stats').innerHTML = `<div><b>${streak()}</b><span>ngày liên tiếp</span></div><div><b>${doneN}</b><span>buổi xong / ${SEQ.length}</span></div><div><b>${Object.keys(S.log).length}</b><span>ngày đã học</span></div><div><b>${due}</b><span>thẻ cần ôn</span></div>`;
-  $('#progbar').style.width = (100*doneN/SEQ.length).toFixed(1)+'%';
-  const i = curIndex(), planned = SEQ[i].date, t = todayS();
-  const lag = SEQ.filter(e => e.date < t && !S.done[e.key]).length;
-  const endD = SEQ[SEQ.length-1].date;
-  $('#paceTxt').textContent = lag > 0 ? (S.pace === 'mit' ? `Bạn đang chậm ${lag} buổi so với lịch học kỳ. Hạn của khóa MITx là cố định, nên hãy học bù vào ngày nghỉ.` : `Bạn đang chậm ${lag} buổi so với kế hoạch. Không sao: cứ học bài kế tiếp, hoặc dời ngày bắt đầu ở mục Nhắc nhở.`) : `Đúng tiến độ. Dự kiến hoàn thành lộ trình vào ${fmtD(endD)}.` + (S.pace === 'mit' ? ' Hôm nay kế hoạch có ' + SEQ.filter(x => x.date === t).length + ' buổi.' : '');
-  const cards = dueCards();
-  $('#duebox').innerHTML = `<h3>Ôn tập hôm nay</h3><p class="muted">${cards.length ? `Có ${cards.length} bài đến hạn ôn.` : 'Chưa có bài nào đến hạn ôn.'}</p><div class="row"><a class="btn" href="#on-tap">Ôn ngay</a><a class="btn" href="#bai-tap">Làm 5 câu trắc nghiệm</a></div>`;
 }
 
 // ================= Plan =================
@@ -254,7 +437,7 @@ function renderReview(){
   $('#review').querySelectorAll('[data-g]').forEach(b => b.onclick = () => {
     const g = +b.dataset.g, r = S.rev[k], steps = [1,3,7,21,60,150];
     let iv = g === 1 ? 1 : g === 2 ? Math.max(1, Math.round(r.iv*1.3)) : (steps.find(s => s > r.iv) || r.iv*2);
-    S.rev[k] = {due: ymd(addDays(new Date(), iv)), iv}; save(); renderReview(); renderStats();
+    S.rev[k] = {due: ymd(addDays(new Date(), iv)), iv}; S.revN = (S.revN||0) + 1; S.revLog = S.revLog||{}; S.revLog[todayS()] = (S.revLog[todayS()]||0) + 1; newBadges(); save(); renderReview(); renderStats(); toast('+10 XP');
   });
 }
 
@@ -282,7 +465,7 @@ function showQ(){
     const ok = +b.dataset.i === q.a;
     $('#quiz').querySelectorAll('.opts button').forEach(x => { x.disabled = true; if (+x.dataset.i === q.a) x.classList.add('right'); });
     if (!ok) b.classList.add('wrong');
-    const st = S.quiz[q.id] || [0,0]; st[ok?0:1]++; S.quiz[q.id] = st;
+    const st = S.quiz[q.id] || [0,0]; st[ok?0:1]++; S.quiz[q.id] = st; S.qLog = S.qLog||{}; S.qLog[todayS()] = (S.qLog[todayS()]||0) + 1; newBadges(); renderStats();
     S.wrong = S.wrong.filter(x => x !== q.id); if (!ok) S.wrong.push(q.id);
     save();
     $('#why').innerHTML = `<p><b>${ok ? 'Đúng.' : 'Chưa đúng.'}</b> ${esc(q.w)}</p><button class="primary" id="next">Câu tiếp</button>`;
@@ -641,7 +824,7 @@ async function connectDb(){
     if (snap.exists) {
       const remote = snap.data();
       const remoteN = Object.keys(remote.done || {}).length, localN = Object.keys(S.done).length;
-      if (remoteN >= localN) { S = Object.assign(structuredClone(DEF), JSON.parse(JSON.stringify(remote))); try { LS && LS.setItem('so-hoc-69', JSON.stringify(S)); } catch(e){} buildSeq(); renderAll(); setupReminders(); }
+      if (remoteN >= localN) { S = Object.assign(structuredClone(DEF), JSON.parse(JSON.stringify(remote))); try { LS && LS.setItem('so-hoc-69', JSON.stringify(S)); } catch(e){} buildSeq(); renderAll(); renderHero(); setupReminders(); }
       else flush();
     } else flush();
     $('#sync').textContent = 'Tiến độ đồng bộ với tài khoản Claude của bạn';
@@ -653,7 +836,7 @@ async function init(){
     const [d, b] = await Promise.all([fetch('lessons.json').then(r => r.json()), fetch('bank.json').then(r => r.json())]);
     D = d; BANK = b;
   } catch(e) { $('#today').innerHTML = '<div class="card"><p>Không tải được dữ liệu bài học. Hãy tải lại trang.</p></div>'; return; }
-  buildSeq(); renderAll(); setupQuiz(); setupCode(); setupLabs(); setupReminders(); route();
+  buildSeq(); renderAll(); renderHero(); setupQuiz(); setupCode(); setupLabs(); setupReminders(); route();
   setInterval(checkReminder, 60000);
   if (window.claude?.use) { connectDb(); setupDesktop(); } else { $('#sync').textContent = 'Tiến độ lưu trong trình duyệt này'; $('#desk').innerHTML = '<span class="muted">Mở trang này trong ứng dụng Claude trên máy tính để cài và nhận thông báo.</span>'; }
 }
