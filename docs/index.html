@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sổ học Computation and Cognition</title>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["notifications", "menu-bar"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a careful lab notebook – calm, precise, encouraging; Vietnamese throughout.
+   IDEA: a scientific plate from a neuroscience paper: today's lesson is the figure, your study days are a spike raster.
+   PICTURE: the raster of the last 10 weeks beside today's lesson card; labs draw real voltage traces.
+   COLOUR and TYPE: white paper, ink #10131a, carmine #c1121f for spikes/actions, prussian #0b4f8a for links/data; Literata + Inter.
+   LAYOUT: sticky tab row; Today = lesson figure left, raster + due reviews right; other tabs one calm column up to 1240px. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8e6e1);--mute:light-dark(#5b606b,#9aa0aa);--line:light-dark(#e3e1dc,#262b33);--paper:light-dark(#f7f6f2,#161a21);--red:light-dark(#c1121f,#ff5a5f);--blue:light-dark(#0b4f8a,#6fb0ee);--ok:light-dark(#1d6b3a,#6fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Literata,Georgia,serif;line-height:1.1;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(30px,4vw,44px)}h2{font-size:clamp(24px,3vw,32px)}h3{font-size:19px}
+a{color:var(--blue)}
+.band{padding:clamp(20px,3.5vw,48px) max(5vw,16px);max-width:1340px;margin:0 auto}
+header.top{border-bottom:1px solid var(--line);background:var(--bg)}
+.brand{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between}
+.brand p{margin:0;color:var(--mute);font-size:14px}
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding:0 max(5vw,16px)}
+nav.tabs a{flex:none;padding:12px 14px;text-decoration:none;color:var(--mute);font-weight:500;border-bottom:3px solid transparent;min-height:44px}
+nav.tabs a[aria-current=page]{color:var(--ink);border-color:var(--red)}
+.view{display:none}.view.on{display:block}
+.grid2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:22px}
+.lesson .meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;font-size:14px;color:var(--mute)}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;border:1px solid var(--line);font-size:13px;background:var(--bg);white-space:nowrap}
+.pill.red{border-color:var(--red);color:var(--red)}
+.lesson h2{font-size:clamp(24px,3.2vw,36px)}
+ol.steps{padding-left:0;list-style:none;margin:14px 0}
+ol.steps li{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
+ol.steps input{width:20px;height:20px;margin-top:2px;accent-color:var(--red);flex:none}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,.btn{font:inherit;font-size:15px;min-height:44px;padding:9px 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+button.primary{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+button.blue{background:var(--blue);border-color:var(--blue);color:#fff}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+input,select,textarea{font:inherit;font-size:16px;padding:9px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+textarea{width:100%;min-height:90px;resize:vertical}
+label{font-size:14px;color:var(--mute)}
+.muted{color:var(--mute);font-size:14px}
+.raster{width:100%;height:auto;display:block}
+.stat{display:flex;gap:22px;flex-wrap:wrap;margin:12px 0}
+.stat b{display:block;font-family:Literata,serif;font-size:30px;line-height:1}
+.stat span{font-size:13px;color:var(--mute)}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--red)}
+details.phase{border-top:1px solid var(--line);padding:12px 0}
+details.phase summary{cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:center;min-height:44px}
+details.phase summary h3{margin:0}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--mute)}
+td.d{white-space:nowrap;color:var(--mute)}
+tr.cur td{background:color-mix(in srgb,var(--red) 8%,transparent)}
+tr.done td{color:var(--mute)}
+.opts{display:grid;gap:8px;margin:12px 0}
+.opts button{justify-content:flex-start;text-align:left;width:100%}
+.opts button.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}
+.opts button.wrong{border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,transparent)}
+.files{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:20px}
+@media(max-width:760px){.files{grid-template-columns:minmax(0,1fr)}}
+.files nav button{width:100%;justify-content:flex-start;margin-bottom:6px;text-align:left}
+.files nav button[aria-pressed=true]{border-color:var(--red);color:var(--red)}
+textarea.code{font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;min-height:340px;white-space:pre;overflow:auto;tab-size:4}
+pre.out{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:12px;font-size:13px;overflow-x:auto;white-space:pre-wrap;max-height:300px}
+.figs img{max-width:100%;background:#fff;border-radius:6px;margin-top:10px}
+.fig{position:relative;height:300px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.fig>canvas,.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.labs{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:20px}
+.labs button{flex-direction:column;align-items:flex-start;text-align:left;padding:14px;height:100%}
+.labs button[aria-pressed=true]{border-color:var(--red)}
+.labs button small{color:var(--mute);font-size:13px}
+.ctl{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin:14px 0}
+.ctl label{display:grid;gap:4px}
+input[type=range]{min-height:auto;padding:0;accent-color:var(--red)}
+.banner{background:var(--red);color:#fff;padding:12px max(5vw,16px);font-weight:500;display:none}
+.banner.on{display:block}.banner a{color:#fff}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);max-width:min(680px,94vw);padding:22px}
+dialog::backdrop{background:rgb(0 0 0/.45)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:20}
+.toast.on{opacity:1}
+.cardrev{border-left:4px solid var(--blue)}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="banner" id="banner"></div>
+<header class="top"><div class="band brand" style="padding-bottom:14px">
+  <div><h1>Sổ học Computation and Cognition</h1>
+  <p>Mỗi ngày một bài nhỏ theo lộ trình ngành MIT 6-9, tài liệu từ MIT OpenCourseWare.</p></div>
+  <p id="sync">Đang tải tiến độ…</p>
+</div></header>
+<nav class="tabs" aria-label="Mục">
+  <a href="#hom-nay">Hôm nay</a><a href="#lo-trinh">Lộ trình</a><a href="#chung-chi">Chứng chỉ</a><a href="#portfolio">Portfolio</a><a href="#on-tap">Ôn tập</a><a href="#bai-tap">Kho bài tập</a><a href="#code">Code</a><a href="#lab">Lab</a><a href="#nhac-nho">Nhắc nhở</a>
+</nav>
+
+<main>
+<section class="view band" id="v-hom-nay">
+  <div class="grid2">
+    <div id="today"><div class="card"><p class="muted">Đang tải bài học hôm nay…</p></div></div>
+    <div>
+      <div class="card">
+        <h3>Nhật ký học: 10 tuần gần nhất</h3>
+        <svg class="raster" id="raster" viewBox="0 0 420 170" role="img" aria-label="Các ngày đã học trong 10 tuần gần nhất"></svg>
+        <div class="stat" id="stats"></div>
+        <div class="bar" aria-hidden="true"><i id="progbar" style="width:0"></i></div>
+        <p class="muted" id="paceTxt"></p>
+      </div>
+      <div class="card cardrev" style="margin-top:18px" id="duebox"></div>
+    </div>
+  </div>
+</section>
+
+<section class="view band" id="v-lo-trinh">
+  <h2>Lộ trình từng ngày</h2>
+  <p class="muted">Mỗi dòng là một buổi (bài OCW khoảng 1 giờ, buổi MITx và portfolio khoảng 1,5–2 giờ). Cứ 6 buổi có 1 buổi ôn tập. Nhịp học kỳ MIT xếp bài vào các học kỳ cố định khớp lịch mở lớp MITx 2027; nhịp nhẹ là 1 buổi mỗi ngày, bắt đầu từ ngày bạn chọn ở mục Nhắc nhở.</p>
+  <div class="row" style="margin:10px 0 4px">
+    <label>Nhịp độ
+      <select id="pace"><option value="mit">Học kỳ kiểu MIT + chứng chỉ MITx (10–22 giờ/tuần)</option><option value="light">Nhịp nhẹ: 1 buổi mỗi ngày</option></select></label>
+    <label>Hướng chuyên sâu (giai đoạn 3)
+      <select id="dir"><option value="hmi">Trí tuệ người &amp; máy</option><option value="neuro">Kỹ thuật thần kinh</option></select></label>
+    <button id="maic7">Sao chép yêu cầu OpenMAIC cho 7 bài tới</button>
+  </div>
+  <div id="plan"></div>
+</section>
+
+<section class="view band" id="v-chung-chi">
+  <h2>Mục tiêu chứng chỉ</h2>
+  <p class="muted">Sinh viên MIT ngành 6-9 không thi chứng chỉ bên ngoài; bằng của họ là tấm bằng SB. Với người tự học, chứng chỉ chính chủ MIT gần nhất là các khóa MITx có Certificate Track. Bạn có thể học miễn phí (audit) rồi chỉ trả phí cho khóa muốn lấy chứng chỉ.</p>
+  <div id="certs"></div>
+</section>
+
+<section class="view band" id="v-portfolio">
+  <h2>Portfolio GitHub để xin việc</h2>
+  <p class="muted">5 dự án nối tiếp lộ trình, mỗi dự án hướng tới một nhóm vị trí: ML/research engineer, computational neuroscience, neurotech/BCI, data science, cognitive/UX research, PhD. Các bước đã nằm sẵn trong lịch học; hoàn thành buổi tương ứng sẽ tự đánh dấu ở đây.</p>
+  <div class="stat" id="pfstat"></div>
+  <div id="pf"></div>
+  <div class="card" style="margin-top:18px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Mẫu README cho mọi repo</h3><button id="readmeCopy">Sao chép mẫu</button></div><pre class="out" id="readme" style="max-height:none"></pre></div>
+</section>
+
+<section class="view band" id="v-on-tap">
+  <h2>Ôn tập ngắt quãng</h2>
+  <p class="muted">Bài đã học quay lại sau 1, 3, 7, 21, 60 ngày. Nhớ lại ý chính trước khi lật ghi chú, rồi tự chấm.</p>
+  <div id="review"></div>
+</section>
+
+<section class="view band" id="v-bai-tap">
+  <h2>Kho bài tập trắc nghiệm</h2>
+  <p class="muted">Câu hỏi soạn theo nội dung các khóa OCW; mỗi câu ghi nguồn bài giảng. Câu sai được lưu lại để làm lại.</p>
+  <div class="row"><label>Chủ đề <select id="topic"></select></label><button id="wrongOnly">Làm lại câu sai</button></div>
+  <div id="quiz" class="card" style="margin-top:14px"></div>
+  <h3 style="margin-top:28px">Kết quả theo chủ đề</h3>
+  <div id="qstats"></div>
+  <h3 style="margin-top:28px">Bài tập gốc trên MIT OCW</h3>
+  <div id="psets"></div>
+</section>
+
+<section class="view band" id="v-code">
+  <h2>Thư mục code Python</h2>
+  <p class="muted">Bài tập MATLAB của 9.40 và các tutorial được viết lại bằng Python, chạy ngay trên trình duyệt (Pyodide). Sửa code rồi bấm Chạy. Dữ liệu là mô phỏng; bộ dữ liệu .mat gốc có trên trang Assignments của khóa.</p>
+  <div class="files"><nav id="flist" aria-label="File code"></nav>
+    <div><div class="row" style="justify-content:space-between"><h3 id="fname" style="margin:0"></h3>
+      <div class="row"><button class="primary" id="run">Chạy</button><button id="copy">Sao chép</button><button id="dl">Tải .py</button><button id="reset">Khôi phục</button></div></div>
+      <p class="muted" id="fdesc"></p>
+      <textarea class="code" id="editor" spellcheck="false" aria-label="Mã nguồn"></textarea>
+      <pre class="out" id="out">Kết quả sẽ hiện ở đây.</pre><div class="figs" id="figs"></div>
+    </div></div>
+</section>
+
+<section class="view band" id="v-lab">
+  <h2>Lab tương tác</h2>
+  <div class="labs" id="labpick"></div>
+  <div class="card" id="labbox"></div>
+</section>
+
+<section class="view band" id="v-nhac-nho">
+  <h2>Nhắc nhở học mỗi ngày</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>Lịch học của bạn</h3>
+      <div class="ctl">
+        <label>Ngày bắt đầu <input type="date" id="start"></label>
+        <label>Giờ nhắc <input type="time" id="time"></label>
+      </div>
+      <p class="muted" style="margin:0 0 6px">Ngày học trong tuần</p>
+      <div class="row" id="days"></div>
+      <h3 style="margin-top:22px">1. Thêm vào lịch điện thoại / máy tính</h3>
+      <p class="muted">Tải file lịch .ics gồm 60 buổi học tới, mỗi buổi ghi tên bài và báo trước đúng giờ nhắc. Mở file bằng Google Calendar, Outlook hay Lịch iPhone. Tải lại sau khi đổi giờ hoặc ngày học.</p>
+      <div class="row"><button class="primary" id="ics">Tải lịch nhắc (.ics)</button><button id="icscopy">Sao chép nội dung .ics</button></div>
+    </div>
+    <div class="card">
+      <h3>2. Thông báo trên máy tính</h3>
+      <p class="muted">Cài trang này thành ứng dụng trong Claude desktop. Khi ứng dụng đang mở (có thể thu nhỏ xuống khay hệ thống), đến giờ nhắc mà bạn chưa học, máy sẽ hiện thông báo kèm tên bài.</p>
+      <div class="row" id="desk"><span class="muted">Đang kiểm tra…</span></div>
+      <h3 style="margin-top:22px">3. Trên trang này</h3>
+      <p class="muted">Sau giờ nhắc, nếu chưa hoàn thành bài hôm nay, dải đỏ ở đầu trang sẽ nhắc bạn. Chuỗi ngày học liên tục hiện ở mục Hôm nay.</p>
+      <h3 style="margin-top:22px">4. Nhắc qua Claude</h3>
+      <p class="muted">Nhờ Claude trong dự án đặt lịch nhắc hằng ngày: bạn sẽ nhận thông báo đẩy trên điện thoại kèm bài của ngày hôm đó.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="band">Nội dung khóa học: MIT OpenCourseWare, giấy phép CC BY-NC-SA 4.0. Trang này chỉ dùng cho tự học phi thương mại; tên bài giảng giữ nguyên tiếng Anh để dễ tra trên OCW. Code Python là bản viết lại theo chủ đề bài tập, không phải lời giải chính thức của MIT.</footer>
+
+<dialog id="maic">
+  <h3>Tạo lớp học tương tác bằng OpenMAIC</h3>
+  <p class="muted" id="maicFor"></p>
+  <ol class="muted" style="padding-left:20px">
+    <li>Sao chép yêu cầu bên dưới.</li>
+    <li>Mở <a href="https://open.maic.chat/" target="_blank" rel="noopener">open.maic.chat</a> (hoặc bản OpenMAIC bạn tự cài), dán vào ô mô tả. Muốn bám sát MIT hơn, đính kèm PDF lecture notes tải từ OCW.</li>
+    <li>Khi lớp học tạo xong, dán đường link lớp học vào ô cuối để lưu cạnh bài này.</li>
+  </ol>
+  <textarea id="maicText" style="min-height:170px"></textarea>
+  <div class="row" style="margin:10px 0"><button class="primary" id="maicCopy">Sao chép yêu cầu</button></div>
+  <label for="maicUrl">Link lớp học OpenMAIC đã tạo</label>
+  <div class="row"><input id="maicUrl" type="url" placeholder="https://open.maic.chat/classroom/..." style="flex:1"><button id="maicSave">Lưu link</button></div>
+  <div class="row" style="justify-content:flex-end;margin-top:14px"><button id="maicClose">Đóng</button></div>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>
