@@ -1,3 +1,7 @@
+# CÁCH ĐỌC FILE NÀY (dễ hiểu):
+# Phần 1 tính "điện thế Nernst": ion muốn chạy từ chỗ đông sang chỗ vắng, điện thế này là lực điện vừa đủ giữ chúng lại.
+# Phần 2 coi màng tế bào như cái xô thủng ở bài b3: dòng điện I là vòi nước, điện thế V là mực nước.
+# Vòng for là bước Euler y hệt b3; tau = R_m * C_m cho biết V lên xuống nhanh hay chậm.
 """9.40 – PS1 (viết lại bằng Python): Điện thế Nernst và màng tế bào như mạch RC.
 Nguồn gốc: MIT OCW 9.40 Introduction to Neural Computation (Spring 2018), CC BY-NC-SA 4.0.
 Đây là bản Python tự viết theo chủ đề của bài tập, không phải lời giải chính thức.

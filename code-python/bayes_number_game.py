@@ -1,3 +1,7 @@
+# CÁCH ĐỌC FILE NÀY (dễ hiểu):
+# Trò chơi đoán quy luật: thấy vài con số (ví dụ 16, 8, 2, 64), bạn đoán "quy luật" sinh ra chúng là gì.
+# Mỗi giả thuyết là một tập số; tập càng nhỏ mà vẫn chứa hết dữ liệu thì càng đáng tin (size principle).
+# Giống khi bạn của bạn chỉ mua toàn áo xanh: "thích áo xanh" hợp lý hơn "thích quần áo" dù cả hai đều đúng.
 """9.66J: "Number game" của Tenenbaum – suy luận Bayes về khái niệm từ vài ví dụ.
 Giả thuyết: các tập số trong 1..100. Likelihood theo "size principle": p(x|h) = 1/|h|.
 """

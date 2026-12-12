@@ -10,6 +10,14 @@ const todayS = () => ymd(new Date());
 const VN_DOW = ['CN','T2','T3','T4','T5','T6','T7'];
 const fmtD = s => { const d = parseD(s); return `${VN_DOW[d.getDay()]} ${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`; };
 const use = n => (window.claude && window.claude.use) ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
+const LVN = {0:'Khởi động',1:'Cơ bản',2:'Trung bình',3:'Nâng cao'}, LVQ = {1:'Dễ',2:'Vừa',3:'Khó'};
+const lvTag = (lv, names = LVN) => lv == null ? '' : `<span class="lvl l${lv}" title="Độ khó">${'●'.repeat(Math.max(1,lv))}${'○'.repeat(3-Math.max(1,lv))} ${names[lv]}</span>`;
+const baseT = t => t.replace(/\s*\((?:phần|part) \d+\)\s*$/,'').replace(/\s*[–-]\s*ngày \d+\/\d+\s*$/,'').trim();
+const partOf = t => { let m = t.match(/\((?:phần|part) (\d+)\)\s*$/); if (m) return ` (phần ${m[1]})`; m = t.match(/ngày (\d+\/\d+)\s*$/); return m ? ` (buổi ${m[1]})` : ''; };
+function vietnamize(){ // gắn bản tiếng Việt dễ hiểu vào từng buổi học
+  for (const it of Object.values(D.items)){ const v = D.vi && D.vi[it.c + '|' + baseT(it.t)]; if (!v || it.g) continue;
+    it.t0 = baseT(it.t) !== v.t ? it.t : ''; it.t = v.t + partOf(it.t); it.g = v.g; it.vd = v.vd; it.lv = v.lv; }
+}
 const KIND = {video:'Video bài giảng', read:'Đọc tài liệu', pset:'Bài tập', code:'Code', lab:'Lab', project:'Dự án', review:'Ôn tập'};
 let toastT;
 function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),2200); }
@@ -37,7 +45,7 @@ async function flush(){
 
 // ================= data =================
 let D = null, BANK = null, SEQ = [], POS = {};
-const CODE = [
+let CODE = [
   {f:'ps1_nernst_rc.py', t:'PS1 – Nernst & mạch RC', d:'Tính điện thế Nernst của K⁺, Na⁺, Cl⁻, Ca²⁺ và mô phỏng màng tế bào như mạch RC với xung dòng.'},
   {f:'ps2_lif_hh.py', t:'PS2 – Integrate-and-fire & Hodgkin–Huxley', d:'Mô phỏng LIF, vẽ đường cong f–I, và giải mô hình Hodgkin–Huxley với các cổng n, m, h.'},
   {f:'ps4_sta.py', t:'PS4 – Spike-triggered average', d:'Ước lượng receptive field từ chuỗi spike bằng STA trên mô hình LNP mô phỏng.'},
@@ -95,7 +103,8 @@ const phaseName = id => GROUPS().find(p => p.id === id)?.name || '';
 function maicReq(e){
   const it = item(e); const c = D.courses[it.c] || {n:'', u:''};
   return `Hãy tạo một lớp học tương tác bằng tiếng Việt (15–20 phút) cho người tự học ngành Computation and Cognition (MIT Course 6-9).
-Chủ đề buổi học: ${it.t}
+Chủ đề buổi học: ${it.t}${it.t0 ? ' (tên gốc: ' + it.t0 + ')' : ''}
+Giải thích dễ hiểu: ${it.g || ''}
 Thuộc khóa: MIT ${it.c} – ${c.n}
 Tài liệu gốc: ${it.u} (MIT OpenCourseWare, CC BY-NC-SA 4.0)
 Yêu cầu:
@@ -217,9 +226,10 @@ function renderToday(){
   const done = !!S.done[e.key], first = it.s[0] || 'Mở tài liệu và đọc lướt 5 phút';
   const maicUrl = S.maic[e.key];
   $('#today').innerHTML = `<article class="card quest">
-    <div class="kind"><span class="tag">${esc(KIND[it.k] || '')}</span><span class="tag plain">~${it.m} phút</span><span class="tag xp">+${it.m} XP</span><span class="tag plain">Buổi ${i+1}</span></div>
+    <div class="kind"><span class="tag">${esc(KIND[it.k] || '')}</span><span class="tag plain">~${it.m} phút</span><span class="tag xp">+${it.m} XP</span><span class="tag plain">Buổi ${i+1}</span>${lvTag(it.lv)}</div>
     <h2>${esc(it.t)}</h2>
-    <p class="from">${c ? 'MIT ' + esc(it.c) + ' · ' + esc(c.n) : 'Buổi ôn tập'}</p>
+    <p class="from">${c ? 'MIT ' + esc(it.c) + ' · ' + esc(c.n) : 'Buổi ôn tập'}${it.t0 ? `<br><small>Tên gốc: ${esc(it.t0)}</small>` : ''}</p>
+    ${it.g ? `<div class="easy"><p class="ek">Hiểu nhanh bằng tiếng Việt</p><p>${esc(it.g)}</p>${it.vd ? `<p class="vd"><b>Ví dụ đời thường:</b> ${esc(it.vd)}</p>` : ''}${D.primers[it.c] ? `<a href="#nhap-mon" data-pr="${esc(it.c)}">Đọc nhập môn khóa ${esc(it.c)} trước →</a>` : ''}</div>` : ''}
     ${done ? `<p class="done-state">${SPIKE(24)} Đã xong buổi này</p>` : `<div class="first"><span class="n">1</span><div><p>${esc(first)}</p><small>Bước đầu tiên. Làm xong bước này là đã bắt đầu.</small></div></div>
     <div class="row"><button class="primary go" id="go">Bắt đầu 5 phút</button><button id="finish">Đánh dấu đã xong</button></div>`}
     <div class="row links">
@@ -320,7 +330,7 @@ function openFocus(e){
   const draw = () => {
     const mm = Math.floor(secs/60), ss = String(secs%60).padStart(2,'0'), R = 64, C = 2*Math.PI*R;
     $('#fwrap').innerHTML = `<div class="top"><span style="color:#b9b6e6">${esc(it.c ? 'MIT ' + it.c : 'Ôn tập')} · ~${it.m} phút</span><button id="fx">Thoát</button></div>
-      <h2>${esc(it.t)}</h2>
+      <h2>${esc(it.t)}</h2>${it.g ? `<p style="color:#d8d6f5;margin:-4px 0 12px">${esc(it.g)}</p>` : ''}
       <div class="timer"><svg viewBox="0 0 150 150" role="img" aria-label="Còn ${mm} phút ${ss} giây"><circle cx="75" cy="75" r="${R}" fill="none" stroke="#3b3970" stroke-width="10"/><circle cx="75" cy="75" r="${R}" fill="none" stroke="#f5a524" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-secs/total)}" transform="rotate(-90 75 75)"/><text class="t" x="75" y="80" text-anchor="middle">${mm}:${ss}</text><text class="tl" x="75" y="104" text-anchor="middle">${secs ? (running ? 'đang chạy' : 'tạm dừng') : 'hết giờ'}</text></svg>
         <div style="display:grid;gap:10px;flex:1">
           ${secs === 0 && !extended ? `<p style="margin:0">Xong 5 phút đầu. Phần khó nhất đã qua.</p><div class="row"><button class="primary" id="fmore">Học tiếp ${Math.max(5, it.m - 5)} phút</button><button id="fstop">Dừng ở đây hôm nay</button></div>` : `<div class="row"><button id="fp">${running ? 'Tạm dừng' : 'Tiếp tục'}</button><button id="f5">+5 phút</button></div>`}
@@ -408,7 +418,7 @@ function renderPlan(){
 function planTable(ph, ci){
   const rows = SEQ.filter(e => e.ph === ph).map(e => {
     const it = item(e), i = POS[e.key], dn = !!S.done[e.key];
-    return `<tr class="${dn?'done':''} ${i===ci?'cur':''}"><td><input type="checkbox" data-done="${esc(e.key)}" ${dn?'checked':''} aria-label="Đánh dấu hoàn thành" style="width:20px;height:20px;min-height:0;accent-color:var(--red)"></td><td class="d">${esc(fmtD(e.date))}</td><td>${esc(it.c||'Ôn tập')}</td><td>${it.u?`<a href="${esc(it.u)}" target="_blank" rel="noopener">${esc(it.t)}</a>`:esc(it.t)}${S.maic[e.key]?` · <a href="${esc(S.maic[e.key])}" target="_blank" rel="noopener">lớp OpenMAIC</a>`:''}</td><td>${e.review?'':`<button data-maic="${esc(e.key)}" style="min-height:36px;padding:4px 10px;font-size:13px">OpenMAIC</button>`}</td></tr>`;
+    return `<tr class="${dn?'done':''} ${i===ci?'cur':''}"><td><input type="checkbox" data-done="${esc(e.key)}" ${dn?'checked':''} aria-label="Đánh dấu hoàn thành" style="width:20px;height:20px;min-height:0;accent-color:var(--red)"></td><td class="d">${esc(fmtD(e.date))}</td><td>${esc(it.c||'Ôn tập')}${it.lv ? `<br>${lvTag(it.lv)}` : ''}</td><td>${it.u?`<a href="${esc(it.u)}" target="_blank" rel="noopener">${esc(it.t)}</a>`:esc(it.t)}${S.maic[e.key]?` · <a href="${esc(S.maic[e.key])}" target="_blank" rel="noopener">lớp OpenMAIC</a>`:''}</td><td>${e.review?'':`<button data-maic="${esc(e.key)}" style="min-height:36px;padding:4px 10px;font-size:13px">OpenMAIC</button>`}</td></tr>`;
   }).join('');
   return `<table class="stack"><thead><tr><th>Xong</th><th>Ngày</th><th>Khóa</th><th>Nội dung</th><th>Lớp học</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
@@ -447,20 +457,25 @@ function shuffle(a){ for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.ran
 function setupQuiz(){
   $('#topic').innerHTML = `<option value="">Tất cả chủ đề</option>` + BANK.topics.map(t => `<option>${esc(t)}</option>`).join('');
   $('#topic').onchange = () => { wrongMode = false; newQuiz(); };
+  $('#qlv').onchange = () => { wrongMode = false; newQuiz(); };
   $('#wrongOnly').onclick = () => { wrongMode = true; newQuiz(); };
   newQuiz(); renderPsets();
 }
 function newQuiz(){
   const tp = $('#topic').value;
-  qList = shuffle(BANK.qs.filter(q => (!tp || q.tp === tp) && (!wrongMode || S.wrong.includes(q.id))));
+  const lv = $('#qlv').value;
+  qList = shuffle(BANK.qs.filter(q => (!tp || q.tp === tp) && (!lv || lv === 'up' || q.lv === +lv) && (!wrongMode || S.wrong.includes(q.id))));
+  if (!lv || lv === 'up') qList.sort((a, b) => a.lv - b.lv);
   qi = 0; showQ();
 }
 function showQ(){
   if (!qList.length){ $('#quiz').innerHTML = `<p>${wrongMode ? 'Không còn câu sai nào. Giỏi lắm!' : 'Chưa có câu hỏi cho chủ đề này.'}</p>`; renderQStats(); return; }
   if (qi >= qList.length){ $('#quiz').innerHTML = `<p>Bạn đã làm hết ${qList.length} câu.</p><button class="primary" id="again">Làm lại (xáo trộn)</button>`; $('#again').onclick = newQuiz; renderQStats(); return; }
   const q = qList[qi]; const order = shuffle(q.o.map((t,i) => i));
-  $('#quiz').innerHTML = `<p class="muted">Câu ${qi+1}/${qList.length} · ${esc(q.tp)} · nguồn: ${esc(q.src)}</p><h3 style="font-size:21px">${esc(q.q)}</h3>
+  $('#quiz').innerHTML = `<p class="muted">Câu ${qi+1}/${qList.length} · ${esc(q.tp)} · nguồn: ${esc(q.src)} ${lvTag(q.lv, LVQ)}</p><h3 style="font-size:21px;white-space:pre-wrap">${esc(q.q)}</h3>
+    ${q.h ? `<button id="hint" class="hintb">💡 Xem gợi ý</button><p id="hintT" class="hintt" hidden>${esc(q.h)}</p>` : ''}
     <div class="opts">${order.map(i => `<button data-i="${i}">${esc(q.o[i])}</button>`).join('')}</div><div id="why"></div>`;
+  const hb = $('#hint'); if (hb) hb.onclick = () => { $('#hintT').hidden = false; hb.hidden = true; };
   $('#quiz').querySelectorAll('.opts button').forEach(b => b.onclick = () => {
     const ok = +b.dataset.i === q.a;
     $('#quiz').querySelectorAll('.opts button').forEach(x => { x.disabled = true; if (+x.dataset.i === q.a) x.classList.add('right'); });
@@ -474,11 +489,12 @@ function showQ(){
   });
 }
 function renderQStats(){
-  $('#qstats').innerHTML = `<table class="stack"><thead><tr><th>Chủ đề</th><th>Đã làm</th><th>Đúng</th><th>Câu sai cần làm lại</th></tr></thead><tbody>` + BANK.topics.map(t => {
+  $('#qstats').innerHTML = `<table class="stack"><thead><tr><th>Chủ đề</th><th>Dễ / Vừa / Khó</th><th>Đã làm</th><th>Đúng</th><th>Câu sai cần làm lại</th></tr></thead><tbody>` + BANK.topics.map(t => {
     const qs = BANK.qs.filter(q => q.tp === t); let r=0, w=0, n=0;
     qs.forEach(q => { const s = S.quiz[q.id]; if (s){ n++; r+=s[0]; w+=s[1]; } });
     const wr = qs.filter(q => S.wrong.includes(q.id)).length;
-    return `<tr><td>${esc(t)}</td><td>${n}/${qs.length}</td><td>${r+w ? Math.round(100*r/(r+w))+'%' : '–'}</td><td>${wr}</td></tr>`;
+    const by = [1,2,3].map(l => qs.filter(q => q.lv === l).length).join(' / ');
+    return `<tr><td>${esc(t)}</td><td>${by}</td><td>${n}/${qs.length}</td><td>${r+w ? Math.round(100*r/(r+w))+'%' : '–'}</td><td>${wr}</td></tr>`;
   }).join('') + `</tbody></table>`;
 }
 function renderPsets(){
@@ -502,7 +518,8 @@ function renderPsets(){
 // ================= Code (Pyodide) =================
 let curFile = null, pendingFile = null, pyodide = null, pyLoading = null; let src = {};
 function setupCode(){
-  $('#flist').innerHTML = CODE.map(c => `<button data-f="${esc(c.f)}">${esc(c.t)}</button>`).join('');
+  let last = -1;
+  $('#flist').innerHTML = CODE.map((c, k) => { const h = c.lv !== last ? `<p class="flv">${lvTag(c.lv)}</p>` : ''; last = c.lv; return h + `<button data-f="${esc(c.f)}"><span class="fno">${k+1}</span>${esc(c.t)}</button>`; }).join('');
   $('#flist').onclick = ev => { const b = ev.target.closest('button'); if (b) openFile(b.dataset.f); };
   $('#run').onclick = runCode;
   $('#copy').onclick = () => copyText($('#editor').value);
@@ -519,10 +536,18 @@ async function openFile(f){
   curFile = f; const meta = CODE.find(c => c.f === f);
   $('#flist').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === f));
   $('#fname').textContent = f; $('#fdesc').textContent = meta ? meta.d : '';
+  renderEx(meta);
   if (!Object.keys(src).length) { $('#editor').value = 'Đang tải…'; try { src = await (await fetch('code.json')).json(); } catch(e) { src = {}; } }
   if (!src[f]) src[f] = '# Không tải được file';
   if (curFile === f) $('#editor').value = src[f];
   $('#out').textContent = 'Bấm Chạy để thực thi (lần đầu cần tải Python khoảng 15–30 MB).'; $('#figs').innerHTML = '';
+}
+function renderEx(meta){
+  const ex = (meta && meta.ex) || [];
+  $('#fex').innerHTML = ex.length ? `<h3 style="margin:18px 0 4px">Bài tập bậc thang cho file này</h3><p class="muted" style="margin:0 0 10px">Đoán kết quả trước, rồi mới sửa code và bấm Chạy. Bí thì mở gợi ý, vẫn bí thì xem lời giải.</p>` + ex.map((x, k) => `<div class="exq"><p><b>Bài ${k+1}</b> ${lvTag(x.lv, LVQ)}</p><p>${esc(x.t)}</p>
+    <details><summary>💡 Gợi ý</summary><p>${esc(x.h)}</p></details>
+    <details><summary>Lời giải</summary><pre class="out">${esc(x.sol)}</pre><button data-sol="${k}">Sao chép lời giải</button></details></div>`).join('') : '';
+  $('#fex').querySelectorAll('[data-sol]').forEach(b => b.onclick = () => copyText(ex[+b.dataset.sol].sol));
 }
 function loadPy(){
   if (pyLoading) return pyLoading;
@@ -554,16 +579,33 @@ async function runCode(){
 
 // ================= Labs =================
 const LABS = [
-  {id:'neuron', t:'Neuron: LIF & Hodgkin–Huxley', d:'Kéo dòng kích thích, xem điện thế màng'},
-  {id:'perceptron', t:'Perceptron', d:'Chấm điểm hai lớp, huấn luyện từng bước'},
-  {id:'bayes', t:'Number game Bayes', d:'Nhập ví dụ, xem mô hình khái quát hóa'},
-  {id:'illusion', t:'Ảo giác Müller-Lyer', d:'Đo PSE bằng phương pháp điều chỉnh'},
+  {id:'illusion', lv:1, t:'Ảo giác Müller-Lyer', d:'Mắt bạn bị lừa bao nhiêu? Tự đo trên chính mình', m:[
+    [1,'Làm đủ 10 lượt: kéo đoạn dưới cho tới khi bạn THẤY nó dài bằng đoạn trên.','Đừng đo bằng thước hay ngón tay, cứ tin vào mắt.','Đa số người chỉnh đoạn dưới ngắn hơn đoạn trên khoảng 10 đến 25%. Con số PSE dưới 100% chính là độ lớn ảo giác của bạn.'],
+    [2,'Nhìn độ lệch chuẩn. Nó cho biết điều gì về độ chắc chắn của bạn?','Độ lệch chuẩn nhỏ nghĩa là các lượt gần nhau.','Độ lệch chuẩn nhỏ là bạn nhìn rất ổn định. Trong tâm vật lý học, nó liên quan tới ngưỡng phân biệt (JND).'],
+    [3,'Bấm Sao chép dữ liệu, sang mục Code, dán vào cuối một file bất kỳ cùng dòng print(np.mean(settings_percent), np.std(settings_percent, ddof=1)) rồi Chạy. Kết quả có khớp với lab không?','Nút Sao chép dữ liệu cho ra một dòng Python settings_percent = [...]. Các file đều đã import numpy as np.','Hai số trùng với PSE trung bình và độ lệch chuẩn lab báo. Bạn vừa tự phân tích dữ liệu thí nghiệm của mình. File psychometric_fit.py làm việc tương tự với cách đo khác (chọn dài hơn hay ngắn hơn), cũng để tìm PSE.']]},
+  {id:'bayes', lv:1, t:'Number game Bayes', d:'Đoán "luật bí mật" từ vài con số, như não bạn vẫn làm', m:[
+    [1,'Gõ một ví dụ duy nhất: 16. Mô hình đoán những khái niệm nào?','Một ví dụ thì còn rất nhiều khả năng.','Nhiều giả thuyết cùng có xác suất: lũy thừa của 2, số chính phương, bội của 8, bội của 4, khoảng 11 đến 30... Không giả thuyết nào vượt 40%, biểu đồ trải rộng.'],
+    [1,'Giờ gõ 16, 8, 2, 64. Biểu đồ thay đổi ra sao?','Giả thuyết nhỏ mà vẫn chứa hết các số sẽ thắng.','"Lũy thừa của 2" gần như chắc chắn. Vì 4 số cùng rơi vào một tập nhỏ thì rất khó là trùng hợp. Đây là nguyên lý kích thước (size principle).'],
+    [2,'Gõ 16, 23, 19, 20. Vì sao mô hình chuyển sang các "khoảng"?','Các số này không có tính chất toán học chung.','Không quy luật số học nào chứa cả 4 số, nên "khoảng 11 đến 30" thắng gần như tuyệt đối. Người thật cũng đoán theo kiểu khoảng giá trị như vậy.'],
+    [3,'Tìm bộ 3 số làm mô hình phân vân gần 50/50 giữa hai giả thuyết.','Thử các số vừa là số nguyên tố vừa nằm trong một khoảng hẹp.','Ví dụ 3, 7, 13: "số nguyên tố" và "khoảng 1 đến 20" gần ngang nhau. Bạn vừa tạo ra một tình huống mơ hồ thật sự.']]},
+  {id:'neuron', lv:2, t:'Neuron: LIF & Hodgkin–Huxley', d:'Kéo dòng kích thích, xem neuron phát xung', m:[
+    [1,'Chọn LIF. Kéo dòng từ 0 lên dần. Ở mức nào neuron bắt đầu phát xung?','Để ý đường ngưỡng nằm ngang.','Khoảng 1,6 nA. Dưới mức đó điện thế dừng lại bên dưới ngưỡng vì rò rỉ cân bằng dòng vào.'],
+    [2,'Tăng dòng gấp đôi. Số xung có tăng gấp đôi không?','So số Hz ở dòng chữ bên dưới biểu đồ.','Tăng nhưng không đúng gấp đôi. Quan hệ tần số theo dòng (đường cong f-I) là cong, không thẳng.'],
+    [3,'Chọn Hodgkin–Huxley, dòng 10. Giảm độ dẫn Na⁺ dần. Khi nào điện thế hoạt động biến mất?','Na⁺ là thứ tạo ra cú vọt lên của xung.','Dưới khoảng 60 mS/cm² neuron không phát xung nữa. Đây là cách thuốc tê lidocaine chặn kênh Na⁺ để cắt cảm giác đau.']]},
+  {id:'perceptron', lv:2, t:'Perceptron', d:'Dạy máy chia hai nhóm điểm, từng bước một', m:[
+    [1,'Bấm Dữ liệu mẫu rồi bấm Một bước vài lần. Đường thẳng thay đổi thế nào sau mỗi lần sai?','Mỗi lần gặp điểm sai, w được cộng thêm y·x.','Đường thẳng xoay dần về phía tách đúng hai nhóm. Đó là toàn bộ "việc học" của perceptron.'],
+    [2,'Bấm Huấn luyện đến khi hội tụ. Cần bao nhiêu lần cập nhật?','Xem dòng chữ bên dưới khung.','Thường chỉ vài đến vài chục lần vì hai nhóm tách xa nhau.'],
+    [3,'Xóa hết, tự chấm 4 điểm kiểu bàn cờ: xanh ở góc trên trái và dưới phải, đỏ ở hai góc còn lại. Huấn luyện thử.','Một đường thẳng có chia được bàn cờ không?','Không bao giờ hội tụ. Đây là bài toán XOR, lý do người ta cần mạng nhiều lớp (6.036, 9.641J).']]},
 ];
-let curLab = 'neuron', pendingLab = null, labCleanup = null;
+let curLab = 'illusion', pendingLab = null, labCleanup = null;
 function setupLabs(){
-  $('#labpick').innerHTML = LABS.map(l => `<button data-l="${l.id}"><b>${esc(l.t)}</b><small>${esc(l.d)}</small></button>`).join('');
+  $('#labpick').innerHTML = LABS.map((l, k) => `<button data-l="${l.id}">${lvTag(l.lv)}<b>${k+1}. ${esc(l.t)}</b><small>${esc(l.d)}</small></button>`).join('');
   $('#labpick').onclick = ev => { const b = ev.target.closest('button'); if (b) openLab(b.dataset.l); };
-  openLab('neuron');
+  openLab(LABS[0].id);
+}
+function renderMissions(id){
+  const l = LABS.find(x => x.id === id); if (!l) { $('#labmis').innerHTML = ''; return; }
+  $('#labmis').innerHTML = `<h3 style="margin:0 0 6px">Nhiệm vụ từ dễ đến khó</h3><p class="muted" style="margin:0 0 10px">Đoán trước, thử trên lab, rồi mới mở đáp án.</p><ol class="mis">${l.m.map(([lv, t, h, a]) => `<li><p>${lvTag(lv, LVQ)} ${esc(t)}</p><details><summary>💡 Gợi ý</summary><p>${esc(h)}</p></details><details><summary>Đáp án</summary><p>${esc(a)}</p></details></li>`).join('')}</ol>`;
 }
 function canvasFig(el, draw){
   const c = el.querySelector('canvas');
@@ -585,7 +627,7 @@ function plotLine(g, W, H, xs, ys, {ymin, ymax, color, xlabel, ylabel, hline}){
 }
 function openLab(id){
   curLab = id; if (labCleanup) { labCleanup(); labCleanup = null; }
-  $('#labpick').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === id));
+  $('#labpick').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === id)); renderMissions(id);
   ({neuron: labNeuron, perceptron: labPerceptron, bayes: labBayes, illusion: labIllusion})[id]();
 }
 function labNeuron(){
@@ -782,16 +824,32 @@ function drawIcon(){
 }
 
 // ================= routing =================
-const VIEWS = ['hom-nay','lo-trinh','chung-chi','portfolio','on-tap','bai-tap','code','lab','nhac-nho'];
+const VIEWS = ['hom-nay','nhap-mon','lo-trinh','chung-chi','portfolio','on-tap','bai-tap','code','lab','nhac-nho'];
 function route(){
   let v = location.hash.slice(1); if (!VIEWS.includes(v)) v = 'hom-nay';
   VIEWS.forEach(x => $('#v-' + x).classList.toggle('on', x === v));
   document.querySelectorAll('nav.tabs a').forEach(a => { if (a.getAttribute('href') === '#' + v) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
   if (v === 'code' && pendingFile){ openFile(pendingFile); pendingFile = null; }
   if (v === 'lab' && pendingLab){ openLab(pendingLab); pendingLab = null; }
+  if (v === 'nhap-mon' && pendingPr){ const d = document.getElementById('pr-' + pendingPr.replace(/\W/g,'_')); pendingPr = null; if (d){ d.open = true; setTimeout(() => d.scrollIntoView({behavior:'smooth', block:'start'}), 60); } }
 }
 window.addEventListener('hashchange', route);
 
+let pendingPr = null;
+document.addEventListener('click', ev => { const a = ev.target.closest('[data-pr]'); if (a) pendingPr = a.dataset.pr; }, true);
+function renderIntro(){
+  const P = D.primers || {}, order = {};
+  SEQ.forEach((e, i) => { const c = !e.review && D.items[e.key].c; if (c && !(c in order)) order[c] = i; });
+  const cnt = c => SEQ.filter(e => !e.review && D.items[e.key].c === c).length;
+  const card = c => { const p = P[c], C = D.courses[c] || {}, id = 'pr-' + c.replace(/\W/g,'_');
+    return `<details class="prim" id="${id}"><summary><span class="pc">${esc(c)}</span><b>${esc(p.vi)}</b><small>${esc(p.idea)}</small></summary>
+      <div class="pbody"><p><b>Hình dung đời thường:</b> ${esc(p.vd)}</p><p><b>Vì sao cần cho bạn:</b> ${esc(p.why)}</p><p><b>Nên biết trước:</b> ${esc(p.before)}</p>
+      <table class="stack terms"><thead><tr><th>Thuật ngữ gốc</th><th>Tiếng Việt</th><th>Hiểu đơn giản</th></tr></thead><tbody>${p.terms.map(([a,b,x]) => `<tr><td><i>${esc(a)}</i></td><td><b>${esc(b)}</b></td><td>${esc(x)}</td></tr>`).join('')}</tbody></table>
+      <p class="tip">Mẹo học: ${esc(p.tip)}</p>
+      <p class="muted">${cnt(c)} buổi trong lộ trình của bạn${C.u ? ` · <a href="${esc(C.u)}" target="_blank" rel="noopener">Tài liệu gốc MIT</a>` : ''}</p></div></details>`; };
+  const codes = Object.keys(P).sort((a, b) => (order[a] ?? 1e9) - (order[b] ?? 1e9));
+  $('#intro').innerHTML = [1,2,3].map(lv => { const cs = codes.filter(c => P[c].lv === lv); return cs.length ? `<h3 class="tier">${lvTag(lv)} <span>${['','Bắt đầu ở đây: não, tâm lý, lập trình','Nền móng: toán, xác suất, AI cổ điển','Chuyên sâu: thần kinh tính toán, học máy, mô hình nhận thức'][lv]}</span></h3><div class="prims">${cs.map(card).join('')}</div>` : ''; }).join('');
+}
 function renderPortfolio(){
   if (!D) return;
   let tot = 0, dn = 0;
@@ -812,7 +870,7 @@ function renderPortfolio(){
 $('#readmeCopy').onclick = () => copyText(D.readme);
 $('#pf').addEventListener('change', ev => { const p = ev.target.dataset.pf; if (!p) return; S.pf[p] = S.pf[p] || {}; if (ev.target.checked) S.pf[p][ev.target.dataset.pfs] = 1; else delete S.pf[p][ev.target.dataset.pfs]; save(); renderPortfolio(); });
 $('#pf').addEventListener('click', ev => { const id = ev.target.dataset?.pfsave; if (!id) return; const v = document.querySelector(`[data-pfurl="${id}"]`).value.trim(); if (v && !/^https:\/\//.test(v)) { toast('Link phải bắt đầu bằng https://'); return; } if (v) S.pfurl[id] = v; else delete S.pfurl[id]; save(); renderPortfolio(); toast('Đã lưu link repo'); });
-function renderAll(){ renderToday(); renderStats(); renderPlan(); renderReview(); renderCerts(); renderPortfolio(); checkReminder(); }
+function renderAll(){ renderIntro(); renderToday(); renderStats(); renderPlan(); renderReview(); renderCerts(); renderPortfolio(); checkReminder(); }
 
 async function connectDb(){
   try {
@@ -833,8 +891,8 @@ async function connectDb(){
 
 async function init(){
   try {
-    const [d, b] = await Promise.all([fetch('lessons.json').then(r => r.json()), fetch('bank.json').then(r => r.json())]);
-    D = d; BANK = b;
+    const [d, b, lad] = await Promise.all([fetch('lessons.json').then(r => r.json()), fetch('bank.json').then(r => r.json()), fetch('ladder.json').then(r => r.json()).catch(() => null)]);
+    D = d; BANK = b; vietnamize(); if (lad && lad.length) CODE = lad;
   } catch(e) { $('#today').innerHTML = '<div class="card"><p>Không tải được dữ liệu bài học. Hãy tải lại trang.</p></div>'; return; }
   buildSeq(); renderAll(); renderHero(); setupQuiz(); setupCode(); setupLabs(); setupReminders(); route();
   setInterval(checkReminder, 60000);

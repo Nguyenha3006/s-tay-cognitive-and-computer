@@ -1,3 +1,7 @@
+# CÁCH ĐỌC FILE NÀY (dễ hiểu):
+# Phần LIF: neuron như cái xô thủng ở b3, nhưng hễ nước chạm vạch ngưỡng Vth thì "xả" (phát spike) và đặt lại về Vreset.
+# Đường f-I cho biết dòng vào càng mạnh thì neuron bắn càng nhanh.
+# Phần Hodgkin-Huxley chi tiết hơn: thêm 3 "cánh cửa" n, m, h đóng mở kênh ion Na+ và K+, cũng tính bằng bước Euler.
 """9.40 – PS2 (viết lại bằng Python): Neuron integrate-and-fire và mô hình Hodgkin–Huxley.
 Nguồn chủ đề: MIT OCW 9.40 (Spring 2018), CC BY-NC-SA 4.0. Bản Python tự viết, không phải lời giải chính thức.
 """

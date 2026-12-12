@@ -1,3 +1,7 @@
+# CÁCH ĐỌC FILE NÀY (dễ hiểu):
+# EEG là sóng điện não đo trên da đầu; ta tách nó thành các "nốt nhạc" tần số bằng FFT.
+# Khi nhắm mắt, sóng alpha 10 Hz mạnh lên, giống một nốt nhạc đột nhiên to hơn trong bản nhạc.
+# Bên trái là phổ (nốt nào to), bên phải là spectrogram (nốt nào to ở thời điểm nào).
 """9.40 – PS5 (viết lại bằng Python): Phân tích phổ tín hiệu EEG.
 Tín hiệu ở đây là MÔ PHỎNG: nền nhiễu 1/f + sóng alpha 10 Hz xuất hiện khi "nhắm mắt".
 """

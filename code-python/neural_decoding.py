@@ -1,3 +1,7 @@
+# CÁCH ĐỌC FILE NÀY (dễ hiểu):
+# Ta "đọc ý nghĩ": nhìn số spike của 60 neuron để đoán con vật đang xem kích thích nào trong 7 loại.
+# Cross-validation: học trên một phần dữ liệu, kiểm tra trên phần còn lại, như ôn đề rồi thi bằng đề mới.
+# Đồ thị trái: càng nhiều neuron, đoán càng đúng; đồ thị phải: kích thích nào hay bị nhầm với kích thích nào.
 """RES.9-003 Tutorial 4: Giải mã thần kinh (neural decoding) trên dữ liệu quần thể neuron MÔ PHỎNG.
 Ý tưởng giống tutorial gốc: huấn luyện bộ phân loại đoán kích thích từ số spike của nhiều neuron,
 đánh giá bằng cross-validation.

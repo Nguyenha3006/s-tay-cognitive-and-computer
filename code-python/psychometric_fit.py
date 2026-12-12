@@ -1,3 +1,7 @@
+# CÁCH ĐỌC FILE NÀY (dễ hiểu):
+# Thí nghiệm ảo giác Müller-Lyer: người xem so hai đoạn thẳng và trả lời "dài hơn" hay không.
+# Ta tìm đường cong chữ S khớp nhất với tỉ lệ trả lời, bằng cách thử mọi cặp (mu, sd) trên một lưới và giữ cặp tốt nhất.
+# PSE (mu) là độ dài mà người xem đoán bừa 50/50, giống điểm "hòa" khi cân hai món đồ bằng tay.
 """9.35: Khớp hàm tâm trắc (psychometric function) và tìm PSE/ngưỡng phân biệt.
 Dán dữ liệu từ lab Ảo giác trên web vào biến `data` (độ dài so sánh, có chọn "dài hơn" hay không).
 """

@@ -1,3 +1,7 @@
+# CÁCH ĐỌC FILE NÀY (dễ hiểu):
+# Mạng Hopfield là một bộ nhớ: lưu vài "bức ảnh" đen trắng 10x10 vào ma trận trọng số W bằng quy tắc Hebb.
+# Đưa vào ảnh bị nhiễu, mỗi neuron lần lượt nghe theo số đông hàng xóm, và mạng tự trượt về ảnh gốc.
+# Giống nghe vài nốt đầu của một bài hát quen là bạn nhớ ra cả bài; "năng lượng" giảm dần như bi lăn xuống đáy thung lũng.
 """9.40 – PS7 / 9.641J: Mạng hồi quy Hopfield – bộ nhớ liên kết.
 """
 import numpy as np

@@ -1,3 +1,7 @@
+# CÁCH ĐỌC FILE NÀY (dễ hiểu):
+# Perceptron: tìm một đường thẳng chia hai nhóm điểm, mỗi lần chia sai thì xoay đường một chút (giống tập ném rổ, sai đâu sửa đó).
+# PCA: dữ liệu 10 chiều nhưng thật ra chỉ do 2 "nguyên nhân ẩn" sinh ra; PCA tìm ra những hướng thay đổi nhiều nhất.
+# Giống chụp ảnh bóng một vật: chọn góc chiếu để cái bóng giữ được nhiều thông tin nhất.
 """9.40 – PS6 (viết lại bằng Python): Perceptron và phân tích thành phần chính (PCA).
 """
 import numpy as np

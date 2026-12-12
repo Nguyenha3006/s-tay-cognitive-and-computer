@@ -1,3 +1,7 @@
+# CÁCH ĐỌC FILE NÀY (dễ hiểu):
+# Ta cho neuron xem nhiễu ngẫu nhiên, ghi lại lúc nó phát spike, rồi lấy trung bình đoạn kích thích ngay TRƯỚC mỗi spike.
+# Kết quả (STA) cho biết neuron "thích" kiểu kích thích nào, tức receptive field của nó.
+# Giống đoán món khoái khẩu của một người bằng cách xem trung bình họ đã ăn gì ngay trước mỗi lần mỉm cười.
 """9.40 – PS4 (viết lại bằng Python): Spike-triggered average (STA) và receptive field.
 Dữ liệu ở đây là MÔ PHỎNG (bộ .mat gốc tải từ trang Assignments của 9.40 trên OCW).
 """
