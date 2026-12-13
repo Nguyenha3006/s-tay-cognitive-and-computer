@@ -326,6 +326,22 @@ document.addEventListener('click', ev => {
   renderHero(b.dataset.lv); scrollTo({top:0, behavior:'smooth'});
 });
 
+// ================= Lecture video =================
+const CAN_EMBED = /github\.io$|^localhost$|^127\./.test(location.hostname);
+function vidStep(it, steps, step){
+  const v = it.v; if (!v) return '';
+  const want = steps.findIndex(x => /video|bài giảng|xem/i.test(x));
+  if (step !== (want < 0 ? 0 : want)) return '';
+  const ok = /^[\w-]{11}$/.test(v.y || '');
+  const st = ok && v.s ? v.s : 0;
+  const watch = ok ? `https://www.youtube.com/watch?v=${v.y}${st ? '&t=' + st + 's' : ''}` : v.u;
+  const half = /\(phần 2\)/.test(it.t) ? (st ? 'Video đã đặt sẵn ở nửa sau.' : 'Tua đến giữa video để xem nửa sau.') : /\(phần 1\)/.test(it.t) ? 'Hôm nay xem nửa đầu, dừng ở giữa video.' : '';
+  return `<div class="vid">${ok && CAN_EMBED ? `<div class="vbox"><iframe src="https://www.youtube-nocookie.com/embed/${v.y}?rel=0${st ? '&start=' + st : ''}" title="${esc(v.n)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>` : ''}
+    <p class="vn">${esc(v.n)}</p>${half ? `<p class="vh">${esc(half)}</p>` : ''}
+    <div class="row"><a class="btn primary" href="${esc(watch)}" target="_blank" rel="noopener">▶ ${ok ? (CAN_EMBED ? 'Mở trên YouTube' : 'Xem video trên YouTube') : 'Xem video trên MIT OCW'}</a>${ok && v.u ? `<a class="btn" href="${esc(v.u)}" target="_blank" rel="noopener">Trang bài + phụ đề (MIT OCW)</a>` : ''}</div>
+    ${ok && !CAN_EMBED ? '<p class="vh">Video mở ở tab mới. Xem xong quay lại bấm "Xong bước này".</p>' : ''}</div>`;
+}
+
 // ================= Focus mode =================
 let fT = null;
 function openFocus(e){
@@ -341,7 +357,7 @@ function openFocus(e){
           ${it.u ? `<a class="btn" href="${esc(it.u)}" target="_blank" rel="noopener">Mở tài liệu MIT OCW</a>` : ''}
         </div></div>
       <div class="step"><div class="dots" aria-hidden="true">${steps.map((_, k) => `<i class="${k <= step ? 'on' : ''}"></i>`).join('')}</div>
-        <p class="k" style="margin-top:12px">Bước ${step+1}/${steps.length}</p><p>${esc(steps[step])}</p>
+        <p class="k" style="margin-top:12px">Bước ${step+1}/${steps.length}</p><p>${esc(steps[step])}</p>${vidStep(it, steps, step)}
         <div class="row">${step < steps.length - 1 ? '<button class="primary" id="fnext">Xong bước này</button>' : '<button class="primary" id="fdone">Hoàn thành buổi học</button>'}${step > 0 ? '<button id="fback">Bước trước</button>' : ''}</div></div>
       <div><label for="fnote">Ghi nhanh điều vừa học</label><textarea id="fnote" placeholder="Một ý chính là đủ">${esc(S.notes[e.key]||'')}</textarea></div>`;
     $('#fx').onclick = close;
