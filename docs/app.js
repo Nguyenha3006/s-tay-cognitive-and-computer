@@ -25,7 +25,7 @@ function blobSave(name, data){ const a = document.createElement('a'); a.href = U
 async function copyText(txt){ try{ await navigator.clipboard.writeText(txt); toast('Đã sao chép'); }catch(e){ toast('Trình duyệt chặn sao chép – hãy bôi đen và sao chép thủ công'); } }
 
 // ================= state =================
-const DEF = {v:1, start: todayS(), time:'20:00', days:[1,2,3,4,5,6,0], dir:'hmi', pace:'mit', certs:{}, pf:{}, pfurl:{}, done:{}, notes:{}, maic:{}, rev:{}, quiz:{}, wrong:[], log:{}, notified:'', revN:0, revLog:{}, qLog:{}, badges:{}, best:0, lv:{}};
+const DEF = {v:1, start: todayS(), time:'20:00', days:[1,2,3,4,5,6,0], dir:'hmi', pace:'mit', certs:{}, pf:{}, pfurl:{}, done:{}, notes:{}, maic:{}, rev:{}, quiz:{}, wrong:[], log:{}, notified:'', revN:0, revLog:{}, qLog:{}, badges:{}, best:0, lv:{}, pr:{}, prc:{}, prv:{}};
 let S = structuredClone(DEF);
 let LS = null; try { LS = window.localStorage; } catch(e) {}
 try { const raw = LS && LS.getItem('so-hoc-69'); if (raw) S = Object.assign(structuredClone(DEF), JSON.parse(raw)); } catch(e) {}
@@ -143,6 +143,7 @@ function xpTotal(){
   let x = 0; for (const k in S.done) x += keyMin(k);
   for (const id in S.quiz) x += 5 * (S.quiz[id][0] || 0);
   for (const id in (S.lv || {})) x += 20 + 10 * (S.lv[id].st || 1);
+  x += 15 * Object.keys(S.pr || {}).length;
   return x + 10 * (S.revN || 0);
 }
 const lvOf = xp => Math.floor(Math.sqrt(xp / 40)) + 1;
@@ -168,12 +169,15 @@ const BADGES = [
   {id:'s30', n:'Chuỗi 30 ngày', d:'Học 30 ngày liền', ok: c => c.best >= 30, col:'#ff7a45'},
   {id:'x7', n:'Nhà thực nghiệm', d:'Xong cả 7 thí nghiệm', ok: c => c.lvl >= 7, col:'#0f8a6a'},
   {id:'b100', n:'100 buổi', d:'Xong 100 buổi', ok: c => c.done >= 100, col:'#f5a524'},
+  {id:'c1', n:'Dòng code đầu', d:'Qua 1 bài code tự chấm', ok: c => c.pr >= 1, col:'#3a3ad0'},
+  {id:'c15', n:'15 bài code', d:'Qua 15 bài thực hành', ok: c => c.pr >= 15, col:'#3a3ad0'},
+  {id:'call', n:'Lập trình viên thần kinh', d:'Qua hết bài thực hành code', ok: c => c.prAll && c.pr >= c.prAll, col:'#c8243f'},
 ];
 function counts(){
   const right = Object.values(S.quiz).reduce((a, s) => a + (s[0] || 0), 0);
   const sem = GROUPS().filter(g => { const es = SEQ.filter(e => e.ph === g.id); return es.length && es.every(e => S.done[e.key]); }).length;
   const pf = Object.values(S.pf).reduce((a, o) => a + Object.keys(o).length, 0);
-  return {done: Object.keys(S.done).length, best: bestStreak(), rev: S.revN || 0, right, lv: lvOf(xpTotal()), sem, pf, lvl: Object.keys(S.lv || {}).length};
+  return {done: Object.keys(S.done).length, best: bestStreak(), rev: S.revN || 0, right, lv: lvOf(xpTotal()), sem, pf, lvl: Object.keys(S.lv || {}).length, pr: Object.keys(S.pr || {}).length, prAll: PR.reduce((a, m) => a + m.steps.length, 0)};
 }
 function badgeSvg(b, got){
   return `<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 3l23 13v28L30 57 7 44V16z" fill="${got ? b.col : 'var(--line)'}"/><path d="M14 33h8l3-12 6 20 3-9h12" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -544,9 +548,10 @@ async function openFile(f){
 }
 function renderEx(meta){
   const ex = (meta && meta.ex) || [];
-  $('#fex').innerHTML = ex.length ? `<h3 style="margin:18px 0 4px">Bài tập bậc thang cho file này</h3><p class="muted" style="margin:0 0 10px">Đoán kết quả trước, rồi mới sửa code và bấm Chạy. Bí thì mở gợi ý, vẫn bí thì xem lời giải.</p>` + ex.map((x, k) => `<div class="exq"><p><b>Bài ${k+1}</b> ${lvTag(x.lv, LVQ)}</p><p>${esc(x.t)}</p>
+  const pm = PR.find(x => x.f === (meta && meta.f));
+  $('#fex').innerHTML = (pm ? `<p class="hintt" style="margin:10px 0">Muốn được máy chấm ngay? <a href="#thuc-hanh" data-mod="${pm.id}">Làm ${pm.steps.length} bài tự chấm của chủ đề này →</a></p>` : '') + (ex.length ? `<h3 style="margin:18px 0 4px">Bài tập bậc thang cho file này</h3><p class="muted" style="margin:0 0 10px">Đoán kết quả trước, rồi mới sửa code và bấm Chạy. Bí thì mở gợi ý, vẫn bí thì xem lời giải.</p>` + ex.map((x, k) => `<div class="exq"><p><b>Bài ${k+1}</b> ${lvTag(x.lv, LVQ)}</p><p>${esc(x.t)}</p>
     <details><summary>💡 Gợi ý</summary><p>${esc(x.h)}</p></details>
-    <details><summary>Lời giải</summary><pre class="out">${esc(x.sol)}</pre><button data-sol="${k}">Sao chép lời giải</button></details></div>`).join('') : '';
+    <details><summary>Lời giải</summary><pre class="out">${esc(x.sol)}</pre><button data-sol="${k}">Sao chép lời giải</button></details></div>`).join('') : '');
   $('#fex').querySelectorAll('[data-sol]').forEach(b => b.onclick = () => copyText(ex[+b.dataset.sol].sol));
 }
 function loadPy(){
@@ -824,11 +829,12 @@ function drawIcon(){
 }
 
 // ================= routing =================
-const VIEWS = ['hom-nay','nhap-mon','lo-trinh','chung-chi','portfolio','on-tap','bai-tap','code','lab','nhac-nho'];
+const VIEWS = ['hom-nay','thuc-hanh','nhap-mon','lo-trinh','chung-chi','portfolio','on-tap','bai-tap','code','lab','nhac-nho'];
 function route(){
   let v = location.hash.slice(1); if (!VIEWS.includes(v)) v = 'hom-nay';
   VIEWS.forEach(x => $('#v-' + x).classList.toggle('on', x === v));
   document.querySelectorAll('nav.tabs a').forEach(a => { if (a.getAttribute('href') === '#' + v) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
+  if (v === 'thuc-hanh' && pendingMod && PR.length){ openMod(pendingMod[0], pendingMod[1]); pendingMod = null; }
   if (v === 'code' && pendingFile){ openFile(pendingFile); pendingFile = null; }
   if (v === 'lab' && pendingLab){ openLab(pendingLab); pendingLab = null; }
   if (v === 'nhap-mon' && pendingPr){ const d = document.getElementById('pr-' + pendingPr.replace(/\W/g,'_')); pendingPr = null; if (d){ d.open = true; setTimeout(() => d.scrollIntoView({behavior:'smooth', block:'start'}), 60); } }
@@ -870,7 +876,7 @@ function renderPortfolio(){
 $('#readmeCopy').onclick = () => copyText(D.readme);
 $('#pf').addEventListener('change', ev => { const p = ev.target.dataset.pf; if (!p) return; S.pf[p] = S.pf[p] || {}; if (ev.target.checked) S.pf[p][ev.target.dataset.pfs] = 1; else delete S.pf[p][ev.target.dataset.pfs]; save(); renderPortfolio(); });
 $('#pf').addEventListener('click', ev => { const id = ev.target.dataset?.pfsave; if (!id) return; const v = document.querySelector(`[data-pfurl="${id}"]`).value.trim(); if (v && !/^https:\/\//.test(v)) { toast('Link phải bắt đầu bằng https://'); return; } if (v) S.pfurl[id] = v; else delete S.pfurl[id]; save(); renderPortfolio(); toast('Đã lưu link repo'); });
-function renderAll(){ renderIntro(); renderToday(); renderStats(); renderPlan(); renderReview(); renderCerts(); renderPortfolio(); checkReminder(); }
+function renderAll(){ renderIntro(); renderToday(); renderStats(); renderPlan(); renderReview(); renderCerts(); renderPortfolio(); renderPracCard(); checkReminder(); }
 
 async function connectDb(){
   try {
@@ -891,12 +897,155 @@ async function connectDb(){
 
 async function init(){
   try {
-    const [d, b, lad] = await Promise.all([fetch('lessons.json').then(r => r.json()), fetch('bank.json').then(r => r.json()), fetch('ladder.json').then(r => r.json()).catch(() => null)]);
-    D = d; BANK = b; vietnamize(); if (lad && lad.length) CODE = lad;
+    const [d, b, lad, pr] = await Promise.all([fetch('lessons.json').then(r => r.json()), fetch('bank.json').then(r => r.json()), fetch('ladder.json').then(r => r.json()).catch(() => null), fetch('practice.json').then(r => r.json()).catch(() => [])]);
+    D = d; BANK = b; vietnamize(); if (lad && lad.length) CODE = lad; PR = pr || [];
   } catch(e) { $('#today').innerHTML = '<div class="card"><p>Không tải được dữ liệu bài học. Hãy tải lại trang.</p></div>'; return; }
-  buildSeq(); renderAll(); renderHero(); setupQuiz(); setupCode(); setupLabs(); setupReminders(); route();
+  buildSeq(); renderAll(); renderHero(); setupQuiz(); setupCode(); setupPractice(); setupLabs(); setupReminders(); route();
   setInterval(checkReminder, 60000);
   if (window.claude?.use) { connectDb(); setupDesktop(); } else { $('#sync').textContent = 'Tiến độ lưu trong trình duyệt này'; $('#desk').innerHTML = '<span class="muted">Mở trang này trong ứng dụng Claude trên máy tính để cài và nhận thông báo.</span>'; }
 }
+// ================= Thực hành code tự chấm (practice.json) =================
+let PR = [], curMod = null, curStep = 0, pendingMod = null, prBusy = false;
+const PR_XP = 15;
+const prAll = () => PR.flatMap(m => m.steps.map(s => ({m, s})));
+const prDoneN = m => m.steps.filter(s => S.pr[s.id]).length;
+function prNext(){ const x = prAll().find(({s}) => !S.pr[s.id]); return x || null; }
+const KLAB = {play:'Thí nghiệm kéo thả', code:'Code tự chấm', scratch:'Tự viết lại từ đầu'};
+function fillT(code, vals){ return code.replace(/\{\{(\w+)\}\}/g, (_, k) => vals[k]); }
+
+async function pyExec(code, test, outEl, figEl){
+  if (prBusy) return null; prBusy = true;
+  outEl.textContent = pyodide ? 'Đang chạy…' : 'Đang tải Python + NumPy + Matplotlib (lần đầu khoảng 15–30 giây)…'; figEl.innerHTML = '';
+  let res = {ok: false, out: '', err: ''};
+  try {
+    pyodide = await loadPy();
+    let out = ''; pyodide.setStdout({batched: s => out += s + '\n'}); pyodide.setStderr({batched: s => out += s + '\n'});
+    await pyodide.runPythonAsync('_figs.clear()');
+    const ns = pyodide.globals.get('dict')();
+    try {
+      await pyodide.runPythonAsync(code, {globals: ns});
+      if (test) await pyodide.runPythonAsync(test, {globals: ns});
+      res.ok = true;
+    } catch(e) {
+      const lines = String(e.message || e).trim().split('\n').filter(Boolean), last = lines[lines.length - 1] || 'Lỗi';
+      const lineNo = [...String(e.message || '').matchAll(/File "<exec>", line (\d+)/g)].pop();
+      res.err = /^AssertionError/.test(last) ? last.replace(/^AssertionError:?\s*/, '') || 'Kết quả chưa đúng' : last + (lineNo && !test ? ` (dòng ${lineNo[1]})` : '');
+      res.kind = /^AssertionError/.test(last) ? 'wrong' : 'error';
+    }
+    ns.destroy && ns.destroy();
+    await pyodide.runPythonAsync('_show()');
+    const figs = pyodide.globals.get('_figs').toJs();
+    res.out = out;
+    outEl.textContent = out || (res.err ? '' : '(Không có dòng in ra)');
+    figEl.innerHTML = figs.map(b => `<img alt="Hình kết quả" src="data:image/png;base64,${b}">`).join('');
+  } catch(e) { res.err = 'Không tải được Python. Kiểm tra mạng rồi thử lại.'; res.kind = 'error'; outEl.textContent = res.err; }
+  prBusy = false; return res;
+}
+
+function renderPracCard(){
+  const el = $('#pracCard'); if (!el || !PR.length) return;
+  const all = prAll(), dn = all.filter(({s}) => S.pr[s.id]).length, nx = prNext();
+  el.innerHTML = `<h3 style="margin:0 0 4px">Thực hành code</h3><p class="muted" style="margin:0 0 8px">${dn}/${all.length} bài tự chấm</p>
+    <div class="bar"><i style="width:${100*dn/all.length}%"></i></div>
+    ${nx ? `<p style="margin:10px 0 8px"><b>Tiếp theo:</b> ${esc(nx.m.icon)} ${esc(nx.s.t)} <span class="muted">(${esc(nx.m.t)})</span></p><a class="btn primary" href="#thuc-hanh" data-mod="${nx.m.id}" data-step="${nx.m.steps.indexOf(nx.s)}">Làm tiếp, +${PR_XP} XP</a>` : '<p>Bạn đã làm hết bài thực hành. Thử tự viết lại các file trong mục Code mà không nhìn mẫu.</p>'}`;
+  const nav = document.querySelector('nav.tabs a[href="#thuc-hanh"]'); if (nav) nav.dataset.n = all.length - dn ? String(all.length - dn) : '';
+}
+
+function renderPracList(){
+  const all = prAll(), dn = all.filter(({s}) => S.pr[s.id]).length;
+  $('#prStat').innerHTML = `<div><b>${dn}/${all.length}</b><span>bài đã qua</span></div><div><b>${PR.filter(m => prDoneN(m) === m.steps.length).length}/${PR.length}</b><span>chủ đề xong</span></div><div><b>${dn * PR_XP}</b><span>XP từ code</span></div>`;
+  let last = -1;
+  $('#prMods').innerHTML = PR.map(m => { const n = prDoneN(m), h = m.lv !== last ? `<li class="prlv">${lvTag(m.lv)}</li>` : ''; last = m.lv;
+    return h + `<li><button data-pm="${m.id}" aria-pressed="${curMod === m.id}"><span class="pri" aria-hidden="true">${m.icon}</span><span><b>${esc(m.t)}</b><small>${n}/${m.steps.length} bài${m.core ? ' · cốt lõi 6-9' : ''}</small></span>${n === m.steps.length ? '<span class="prok" aria-label="Đã xong">✓</span>' : ''}</button></li>`; }).join('');
+}
+
+function openMod(id, step){
+  const m = PR.find(x => x.id === id) || PR[0]; curMod = m.id;
+  curStep = step != null ? +step : Math.max(0, m.steps.findIndex(s => !S.pr[s.id]));
+  renderPracList(); renderStep();
+}
+
+function renderStep(){
+  const m = PR.find(x => x.id === curMod), s = m.steps[curStep], done = !!S.pr[s.id];
+  const dots = m.steps.map((x, k) => `<button class="sd ${S.pr[x.id] ? 'ok' : ''}" data-sk="${k}" aria-pressed="${k === curStep}" title="${esc(x.t)}">${S.pr[x.id] ? '✓' : k + 1}</button>`).join('');
+  let body = '';
+  if (s.k === 'play') {
+    const vals = Object.fromEntries(s.params.map(p => [p.n, (S.prv && S.prv[s.id] && S.prv[s.id][p.n]) ?? p.v]));
+    body = `<p>${esc(s.intro)}</p>
+      <div class="ctl">${s.params.map(p => p.opts ? `<label>${esc(p.l)}<select data-pp="${p.n}">${p.opts.map(([v, l]) => `<option value="${esc(v)}" ${String(vals[p.n]) === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`
+        : `<label>${esc(p.l)}: <b data-pv="${p.n}">${vals[p.n]}</b><input type="range" data-pp="${p.n}" min="${p.min}" max="${p.max}" step="${p.step}" value="${vals[p.n]}"></label>`).join('')}</div>
+      <div class="row"><button class="primary" id="prRun">Chạy thí nghiệm</button><span class="muted" style="font-size:14px">Kéo xong là tự chạy lại.</span></div>
+      <pre class="out" id="prOut">Bấm Chạy thí nghiệm (lần đầu cần tải Python).</pre><div class="figs" id="prFigs"></div>
+      <div class="prq"><p><b>Câu hỏi:</b> ${esc(s.q)}</p><div class="opts" id="prOpts">${s.ch.map((c, k) => `<button data-ch="${k}">${esc(c)}</button>`).join('')}</div><div id="prEx"></div></div>
+      <details><summary>Xem code Python của thí nghiệm này</summary><pre class="out" id="prCode"></pre><button id="prToCode">Mở trong trình soạn để sửa tự do</button></details>`;
+  } else {
+    const draft = (S.prc && S.prc[s.id]) || s.starter;
+    body = `<p class="prtask">${esc(s.task)}</p>
+      <textarea class="code" id="prEd" spellcheck="false" aria-label="Code của bạn" style="min-height:${Math.min(420, 60 + 20 * draft.split('\n').length)}px">${esc(draft)}</textarea>
+      <div class="row"><button class="primary" id="prCheck">Kiểm tra</button><button id="prTry">Chạy thử</button><button id="prReset">Về code ban đầu</button></div>
+      <div id="prVerdict" aria-live="polite"></div>
+      <pre class="out" id="prOut">Viết code rồi bấm Kiểm tra. Máy sẽ chạy và chấm ngay.</pre><div class="figs" id="prFigs"></div>
+      <details><summary>💡 Gợi ý</summary><p class="hintt">${esc(s.h)}</p></details>
+      <details><summary>Lời giải</summary><p class="muted" style="margin:.3em 0">Thử thêm một lần trước khi mở nhé. Xem rồi thì gõ lại bằng tay, đừng sao chép.</p><pre class="out">${esc(s.sol)}</pre></details>`;
+  }
+  $('#prWork').innerHTML = `<div class="prhead"><span class="pri big" aria-hidden="true">${m.icon}</span><div><h3 style="margin:0">${esc(m.t)}</h3><p class="muted" style="margin:.2em 0 0">${esc(m.why)}</p></div></div>
+    <div class="steps-dots">${dots}</div>
+    <div class="kind" style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px"><span class="tag">${KLAB[s.k]}</span>${lvTag(s.lv, LVQ)}<span class="tag xp">+${PR_XP} XP</span>${done ? '<span class="tag" style="background:var(--ok);color:#fff">Đã qua ✓</span>' : ''}</div>
+    <h3 style="margin:.4em 0">Bài ${curStep + 1}. ${esc(s.t)}</h3>${body}
+    <div class="row" style="justify-content:space-between;margin-top:16px">${curStep > 0 ? '<button id="prPrev">← Bài trước</button>' : '<span></span>'}<span><a class="btn" href="#code" data-file="${esc(m.f)}">File đầy đủ ${esc(m.f)}</a> ${curStep < m.steps.length - 1 ? '<button id="prNextB">Bài sau →</button>' : ''}</span></div>`;
+  $('#prWork').querySelectorAll('[data-sk]').forEach(b => b.onclick = () => { curStep = +b.dataset.sk; renderStep(); });
+  const pv = $('#prPrev'); if (pv) pv.onclick = () => { curStep--; renderStep(); };
+  const nx = $('#prNextB'); if (nx) nx.onclick = () => { curStep++; renderStep(); };
+  if (s.k === 'play') wirePlay(m, s); else wireCode(m, s);
+}
+
+function wirePlay(m, s){
+  const vals = () => Object.fromEntries([...$('#prWork').querySelectorAll('[data-pp]')].map(i => [i.dataset.pp, i.value]));
+  const show = () => { $('#prCode').textContent = fillT(s.code, vals()); };
+  const run = async () => { const v = vals(); S.prv = S.prv || {}; S.prv[s.id] = v; save(); show(); await pyExec(fillT(s.code, v), null, $('#prOut'), $('#prFigs')); };
+  $('#prWork').querySelectorAll('[data-pp]').forEach(i => { i.oninput = () => { const b = $('#prWork').querySelector(`[data-pv="${i.dataset.pp}"]`); if (b) b.textContent = i.value; show(); }; i.onchange = run; });
+  show(); $('#prRun').onclick = run;
+  $('#prToCode').onclick = () => { location.hash = '#code'; setTimeout(() => { $('#editor').value = fillT(s.code, vals()); $('#fname').textContent = m.f.replace('.py', '_thi_nghiem.py'); }, 50); };
+  const showEx = (k) => { $('#prOpts').querySelectorAll('button').forEach((b, j) => { b.classList.toggle('right', j === s.a && k === s.a); b.classList.toggle('wrong', j === k && k !== s.a); });
+    $('#prEx').innerHTML = k === s.a ? `<p class="hintt"><b>Chính xác.</b> ${esc(s.ex)}</p>` : `<p class="hintt"><b>Chưa đúng.</b> Kéo thanh trượt để thử đúng tình huống trong câu hỏi rồi chọn lại.</p>`; };
+  if (S.pr[s.id]) showEx(s.a);
+  $('#prOpts').onclick = ev => { const b = ev.target.closest('[data-ch]'); if (!b) return; const k = +b.dataset.ch; showEx(k); if (k === s.a) prPass(m, s); };
+}
+
+function wireCode(m, s){
+  const ed = $('#prEd');
+  ed.addEventListener('keydown', ev => { if (ev.key === 'Tab'){ ev.preventDefault(); const t = ev.target, p = t.selectionStart; t.setRangeText('    ', p, t.selectionEnd, 'end'); } });
+  ed.oninput = () => { S.prc = S.prc || {}; S.prc[s.id] = ed.value; save(); };
+  $('#prReset').onclick = () => { ed.value = s.starter; S.prc && delete S.prc[s.id]; save(); };
+  const verdict = (r, checked) => { if (!r) return; const v = $('#prVerdict');
+    if (r.ok && checked) v.innerHTML = `<p class="verd ok">✓ Đúng rồi! Code của bạn qua hết các phép kiểm tra.</p>`;
+    else if (r.ok) v.innerHTML = `<p class="verd">Code chạy được. Bấm Kiểm tra để máy chấm.</p>`;
+    else if (r.kind === 'wrong') v.innerHTML = `<p class="verd bad">✗ Chưa đúng: ${esc(r.err)}</p>`;
+    else v.innerHTML = `<p class="verd bad">⚠ Code bị lỗi: <code>${esc(r.err)}</code></p><p class="muted" style="font-size:14px">Đọc dòng lỗi: NameError là dùng tên chưa có, SyntaxError là gõ sai cú pháp (thiếu dấu : hoặc ngoặc), IndentationError là thụt lề sai.</p>`; };
+  $('#prTry').onclick = async () => verdict(await pyExec(ed.value, null, $('#prOut'), $('#prFigs')), false);
+  $('#prCheck').onclick = async () => { const r = await pyExec(ed.value, s.test, $('#prOut'), $('#prFigs')); verdict(r, true); if (r && r.ok) prPass(m, s); };
+}
+
+function prPass(m, s){
+  if (S.pr[s.id]) return;
+  const t = todayS(), xp0 = xpTotal(), L0 = lvOf(xp0);
+  S.pr[s.id] = t; if (!S.log[t]) S.log[t] = 0.5;
+  const xp1 = xpTotal(), L1 = lvOf(xp1), nb = newBadges(); save();
+  renderHud(); renderStats(); renderPracCard(); renderPracList();
+  const k = m.steps.indexOf(s), more = k < m.steps.length - 1, nm = PR[PR.indexOf(m) + 1];
+  setTimeout(() => celebrate(xp1 - xp0, L1 > L0 ? L1 : 0, nb, {label: 'Thực hành: ' + m.t, head: prDoneN(m) === m.steps.length ? 'Xong cả chủ đề ' + m.icon : 'Qua bài ' + (k + 1) + '/' + m.steps.length,
+    sub: s.k === 'scratch' ? 'Bạn vừa tự viết lại từ đầu. Đây là cách học code chắc nhất.' : 'Máy đã chấm đúng. Tiến độ được lưu lại.',
+    btn: more ? 'Bài tiếp theo' : nm ? 'Sang chủ đề: ' + nm.t : 'Về trang chủ',
+    go: () => { if (more) { curStep = k + 1; renderStep(); } else if (nm) openMod(nm.id); else location.hash = '#hom-nay'; $('#prWork').scrollIntoView({behavior:'smooth', block:'start'}); },
+    alt: 'Ở lại bài này', altGo: () => renderStep()}), s.k === 'play' ? 900 : 300);
+}
+
+function setupPractice(){
+  if (!PR.length) { $('#prWork').innerHTML = '<p>Không tải được bài thực hành. Hãy tải lại trang.</p>'; return; }
+  $('#prMods').onclick = ev => { const b = ev.target.closest('[data-pm]'); if (b) { openMod(b.dataset.pm); if (matchMedia('(max-width:760px)').matches) $('#prWork').scrollIntoView({behavior:'smooth'}); } };
+  const nx = prNext(); openMod(nx ? nx.m.id : PR[0].id); renderPracCard();
+}
+document.addEventListener('click', ev => { const a = ev.target.closest('[data-mod]'); if (a) pendingMod = [a.dataset.mod, a.dataset.step]; }, true);
+
 init();
 }
